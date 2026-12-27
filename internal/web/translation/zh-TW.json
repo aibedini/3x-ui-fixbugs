@@ -1528,7 +1528,7 @@
         "disconnected": "{name} 已中斷，刪除用戶端：{count}。",
         "deleteTitle": "刪除 {name}？",
         "deleteBody": "會先中斷面板：它的 {count} 個用戶端會從本伺服器刪除，連接碼失效。",
-        "notAdded": "{count} 個用戶端未新增",
+        "notAdded": "未新增的用戶端：{count}",
         "conflictTitle": "{name} 中未新增的用戶端",
         "conflictIntro": "本伺服器上的名稱必須唯一。{name} 的管理員會收到重新命名提示，改名後自動新增。",
         "reasonByPanel": "此名稱在中樞上已被另一面板的用戶端使用。",

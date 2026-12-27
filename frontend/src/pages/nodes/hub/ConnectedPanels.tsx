@@ -194,7 +194,11 @@ export default function ConnectedPanels() {
       key: 'usage',
       render: (_v, link) => <bdi>{SizeFormatter.sizeFormat(link.usage)}</bdi>,
     },
-    { title: t('pages.nodes.hub.lastSeen'), key: 'lastSeen', render: (_v, link) => lastSeen(link) },
+    {
+      title: t('pages.nodes.hub.lastSeen'),
+      key: 'lastSeen',
+      render: (_v, link) => <bdi>{lastSeen(link)}</bdi>,
+    },
     { title: t('pages.nodes.actions'), key: 'actions', render: (_v, link) => actions(link) },
   ];
 
@@ -239,7 +243,9 @@ export default function ConnectedPanels() {
     body = (
       <>
         <Flex vertical align="start" gap={12} style={{ marginBottom: 12 }}>
-          <Typography.Text type="secondary">{t('pages.nodes.hub.intro')}</Typography.Text>
+          <Typography.Text type="secondary" dir="auto">
+            {t('pages.nodes.hub.intro')}
+          </Typography.Text>
           {connectButton}
         </Flex>
         {isMobile ? (
@@ -254,7 +260,7 @@ export default function ConnectedPanels() {
                   {t('usage')}: <bdi>{SizeFormatter.sizeFormat(link.usage)}</bdi>
                 </div>
                 <div>
-                  {t('pages.nodes.hub.lastSeen')}: {lastSeen(link)}
+                  {t('pages.nodes.hub.lastSeen')}: <bdi>{lastSeen(link)}</bdi>
                 </div>
                 <Flex justify="space-between" align="center" wrap gap={8} style={{ marginTop: 8 }}>
                   {actions(link)}

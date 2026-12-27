@@ -1528,7 +1528,7 @@
         "disconnected": "{name} 已断开，删除客户端：{count}。",
         "deleteTitle": "删除 {name}？",
         "deleteBody": "会先断开面板：它的 {count} 个客户端将从本服务器删除，连接码失效。",
-        "notAdded": "{count} 个客户端未添加",
+        "notAdded": "未添加的客户端：{count}",
         "conflictTitle": "{name} 中未添加的客户端",
         "conflictIntro": "本服务器上的名称必须唯一。{name} 的管理员会收到重命名提示，改名后自动添加。",
         "reasonByPanel": "该名称在中心上已被另一面板的客户端使用。",

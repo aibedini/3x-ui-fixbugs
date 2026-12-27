@@ -1528,7 +1528,7 @@
         "disconnected": "{name} desconectado. Clientes eliminados: {count}.",
         "deleteTitle": "¿Eliminar {name}?",
         "deleteBody": "Primero se desconecta el panel: sus {count} clientes se eliminan de este servidor. Su código deja de funcionar.",
-        "notAdded": "{count} clientes no añadidos",
+        "notAdded": "Clientes no añadidos: {count}",
         "conflictTitle": "Clientes de {name} que no se añadieron",
         "conflictIntro": "Cada nombre en este servidor debe ser único. Se avisa al administrador de {name} para que renombre estos clientes; después se añaden automáticamente.",
         "reasonByPanel": "El nombre ya lo usa en el hub un cliente de otro panel.",

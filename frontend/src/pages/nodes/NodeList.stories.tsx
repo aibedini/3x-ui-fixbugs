@@ -249,7 +249,7 @@ export const HubCutByTheHub: Story = {
   play: async ({ canvasElement }) => {
     const row = within(within(canvasElement).getByRole('row', { name: /Main hub/ }));
     await expect(row.getByText('Disconnected by the hub')).toBeVisible();
-    await expect(row.getByRole('button', { name: /3 clients not added/ })).toBeVisible();
+    await expect(row.getByRole('button', { name: /Clients not added: 3/ })).toBeVisible();
   },
 };
 

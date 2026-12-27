@@ -1528,7 +1528,7 @@
         "disconnected": "{name} diputus. Klien dihapus: {count}.",
         "deleteTitle": "Hapus {name}?",
         "deleteBody": "Panel diputus dahulu: {count} kliennya dihapus dari server ini. Kodenya tidak berlaku lagi.",
-        "notAdded": "{count} klien tidak ditambahkan",
+        "notAdded": "Klien tidak ditambahkan: {count}",
         "conflictTitle": "Klien {name} yang tidak ditambahkan",
         "conflictIntro": "Setiap nama di server ini harus unik. Admin {name} diberi tahu untuk mengganti nama klien ini; setelah itu ditambahkan otomatis.",
         "reasonByPanel": "Nama sudah dipakai di hub oleh klien panel lain.",

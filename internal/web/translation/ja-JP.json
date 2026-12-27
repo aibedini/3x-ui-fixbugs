@@ -1528,7 +1528,7 @@
         "disconnected": "{name} を切断しました。削除したクライアント: {count}。",
         "deleteTitle": "{name} を削除しますか？",
         "deleteBody": "まずパネルを切断し、クライアント {count} 件をこのサーバーから削除します。コードは使えなくなります。",
-        "notAdded": "{count} 件のクライアントは未追加",
+        "notAdded": "未追加のクライアント: {count}",
         "conflictTitle": "追加されなかった {name} のクライアント",
         "conflictIntro": "このサーバー上の名前は一意である必要があります。{name} の管理者に名前の変更が通知され、変更後に自動で追加されます。",
         "reasonByPanel": "この名前はハブで別のパネルのクライアントが使用しています。",

@@ -1658,7 +1658,7 @@
         "disconnected": "{name} disconnected. Clients removed: {count}.",
         "deleteTitle": "Delete {name}?",
         "deleteBody": "The panel is disconnected first: its {count} clients are removed from this server. Its code stops working.",
-        "notAdded": "{count} clients not added",
+        "notAdded": "Clients not added: {count}",
         "conflictTitle": "Clients of {name} that were not added",
         "conflictIntro": "Every name on this server must be unique. The admin of {name} is told to rename these clients; they are added automatically after that.",
         "reasonByPanel": "The name is already used on the hub by a client of another panel.",

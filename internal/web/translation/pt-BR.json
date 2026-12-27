@@ -1528,7 +1528,7 @@
         "disconnected": "{name} desconectado. Clientes removidos: {count}.",
         "deleteTitle": "Excluir {name}?",
         "deleteBody": "Primeiro o painel é desconectado: os {count} clientes dele são removidos deste servidor. O código deixa de funcionar.",
-        "notAdded": "{count} clientes não adicionados",
+        "notAdded": "Clientes não adicionados: {count}",
         "conflictTitle": "Clientes de {name} que não foram adicionados",
         "conflictIntro": "Cada nome neste servidor precisa ser único. O administrador de {name} é avisado para renomear esses clientes; depois eles são adicionados automaticamente.",
         "reasonByPanel": "O nome já é usado no hub por um cliente de outro painel.",

@@ -1528,7 +1528,7 @@
         "disconnected": "{name} bağlantısı kesildi. Kaldırılan istemci: {count}.",
         "deleteTitle": "{name} silinsin mi?",
         "deleteBody": "Önce panelin bağlantısı kesilir: {count} istemcisi bu sunucudan kaldırılır. Kodu artık çalışmaz.",
-        "notAdded": "{count} istemci eklenmedi",
+        "notAdded": "Eklenmeyen istemci: {count}",
         "conflictTitle": "{name} panelinin eklenmeyen istemcileri",
         "conflictIntro": "Bu sunucuda her ad benzersiz olmalıdır. {name} yöneticisine bu istemcileri yeniden adlandırması bildirilir; ardından otomatik eklenirler.",
         "reasonByPanel": "Bu ad hub'da başka bir panelin istemcisi tarafından kullanılıyor.",

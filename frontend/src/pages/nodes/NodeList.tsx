@@ -885,10 +885,13 @@ export default function NodeList({
           <div className="node-name">
             <span title={row.node.name}>{rowName(row)}</span>
             <small title={row.node.remark}>{row.node.remark}</small>
-            {row.node.hub && <Tag>{t('pages.nodes.hub.tag')}</Tag>}
+            {row.node.hub && (
+              <Tag style={{ alignSelf: 'flex-start' }}>{t('pages.nodes.hub.tag')}</Tag>
+            )}
             {!!hubRefusedCounts?.get(row.node.id) && (
               <Button
                 size="small"
+                style={{ alignSelf: 'flex-start' }}
                 icon={
                   <ExclamationCircleOutlined
                     aria-hidden

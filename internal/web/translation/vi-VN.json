@@ -1528,7 +1528,7 @@
         "disconnected": "Đã ngắt {name}. Số client đã xóa: {count}.",
         "deleteTitle": "Xóa {name}?",
         "deleteBody": "Panel được ngắt trước: {count} client của panel bị xóa khỏi máy chủ này. Mã không còn dùng được.",
-        "notAdded": "{count} client chưa được thêm",
+        "notAdded": "Client chưa được thêm: {count}",
         "conflictTitle": "Client của {name} chưa được thêm",
         "conflictIntro": "Mỗi tên trên máy chủ này phải là duy nhất. Quản trị viên của {name} được báo đổi tên các client này; sau đó chúng được thêm tự động.",
         "reasonByPanel": "Tên đã được client của panel khác dùng trên hub.",
