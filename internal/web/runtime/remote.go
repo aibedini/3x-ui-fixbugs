@@ -113,6 +113,7 @@ type envelope struct {
 	Obj             json.RawMessage `json:"obj"`
 	pb              *nodepb.Envelope
 	caps            []string
+	hubEpoch        int
 	configLimit     int
 	decodedBytes    int
 	partToken       string
@@ -798,6 +799,7 @@ func (r *Remote) doScopedRequestWithLimit(ctx context.Context, method, path stri
 		return nil, fmt.Errorf("decode envelope: %w", err)
 	}
 	env.caps = strings.Split(resp.Header.Get(wirecodec.CapsHeader), ",")
+	env.hubEpoch, _ = strconv.Atoi(resp.Header.Get(wirecodec.HubEpochHeader))
 	env.configLimit = advertisedConfigLimit(resp.Header.Get(wirecodec.ConfigLimitHeader))
 	if !env.Success {
 		if inboundPush {
@@ -1767,6 +1769,9 @@ type TrafficSnapshot struct {
 	// HostGroups carries the node's per-inbound host overrides (TLS/SNI/
 	// fingerprint), fetched only when the snapshot holds a not-yet-adopted tag.
 	HostGroups []*entity.HostGroup
+	// HubEpoch and HubRefused are set only by a hub's answer to this panel's link.
+	HubEpoch   int
+	HubRefused []model.HubLinkConflict
 }
 
 // FetchHostGroups pulls the node's host overrides so a freshly adopted inbound
@@ -1811,6 +1816,9 @@ func (r *Remote) fetchLegacyTrafficSnapshot(ctx context.Context) (*TrafficSnapsh
 		snap.Inbounds = InboundListFromProto(pbInbounds)
 	} else if snap.Inbounds, err = json_util.DecodeCappedList[*model.Inbound](envList.Obj, maxNodeInbounds); err != nil {
 		return nil, fmt.Errorf("decode inbound list: %w", err)
+	}
+	if err := r.hubSnapshot(ctx, envList, snap); err != nil {
+		return nil, err
 	}
 
 	// Prefer the GUID-keyed subtree; fall back to the flat list only when the

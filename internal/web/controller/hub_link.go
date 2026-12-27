@@ -141,6 +141,8 @@ func (h *hubLinkAPI) handler(route string) hubHandler {
 		"GET /server/descendants":           h.descendants,
 		"POST /hub/leave":                   h.leave,
 		"POST /hub/join":                    h.join,
+		"GET /hub/refused":                  h.refused,
+		"POST /hub/refused/clear":           h.clearRefused,
 	}[route]
 }
 
@@ -538,6 +540,20 @@ func (h *hubLinkAPI) descendants(c *gin.Context, _ *model.HubLink) {
 	writeNodeObj(c, []any{}, nil, func() *nodepb.Envelope {
 		return &nodepb.Envelope{Obj: &nodepb.Envelope_Descendants{Descendants: runtime.NodeSummaryListToProto(nil)}}
 	})
+}
+
+func (h *hubLinkAPI) refused(c *gin.Context, link *model.HubLink) {
+	rows, err := h.hubService.Conflicts(link.Id)
+	jsonObj(c, rows, err)
+}
+
+func (h *hubLinkAPI) clearRefused(c *gin.Context, link *model.HubLink) {
+	var req bulkResetRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
+		return
+	}
+	jsonMsg(c, "", h.hubService.ClearRefused(link.Id, req.Emails))
 }
 
 func (h *hubLinkAPI) leave(c *gin.Context, link *model.HubLink) {

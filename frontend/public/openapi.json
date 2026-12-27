@@ -4501,8 +4501,17 @@
       "HubLinkConflict": {
         "description": "HubLinkConflict is a client the hub refused because its name belongs to someone else.",
         "properties": {
+          "credential": {
+            "example": "9f86d081884c7d65",
+            "type": "string"
+          },
           "email": {
             "example": "alice",
+            "type": "string"
+          },
+          "protocol": {
+            "description": "Protocol and Credential (a digest) let the sender tell a changed client apart.",
+            "example": "vless",
             "type": "string"
           },
           "seenAt": {
@@ -4512,7 +4521,9 @@
           }
         },
         "required": [
+          "credential",
           "email",
+          "protocol",
           "seenAt"
         ],
         "type": "object"
@@ -4575,6 +4586,31 @@
           "state",
           "usage",
           "waiting"
+        ],
+        "type": "object"
+      },
+      "HubPreview": {
+        "description": "HubPreview is what a connection code leads to, before anything is saved.",
+        "properties": {
+          "host": {
+            "example": "hub.example.com",
+            "type": "string"
+          },
+          "inbounds": {
+            "items": {
+              "$ref": "#/components/schemas/RemoteInboundOption"
+            },
+            "type": "array"
+          },
+          "url": {
+            "example": "https://hub.example.com:2053/",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "inbounds",
+          "url"
         ],
         "type": "object"
       },
@@ -5783,6 +5819,10 @@
           "allowPrivateAddress": {
             "type": "boolean"
           },
+          "attachAllClients": {
+            "description": "AttachAllClients keeps every client of this panel on the hub's inbounds.",
+            "type": "boolean"
+          },
           "basePath": {
             "example": "/",
             "type": "string"
@@ -5822,6 +5862,13 @@
           "guid": {
             "description": "Guid is the remote panel's stable self-identifier (its panelGuid),\nlearned from each heartbeat. It is the globally stable node identity used\nto attribute online clients/inbounds to the physical node across a chain\nof nodes (#4983); panel-local autoincrement ids don't survive a hop.\nObserved-state only — never user-edited.",
             "type": "string"
+          },
+          "hub": {
+            "description": "Hub marks a node that is a hub serving only this panel's clients; HubCut that\nthe hub disconnected this panel. HubEpoch is the last connection epoch seen.",
+            "type": "boolean"
+          },
+          "hubCut": {
+            "type": "boolean"
           },
           "id": {
             "example": 1,
@@ -5989,6 +6036,7 @@
           "activeCount",
           "address",
           "allowPrivateAddress",
+          "attachAllClients",
           "basePath",
           "clientCount",
           "configDirty",
@@ -5999,6 +6047,8 @@
           "disabledCount",
           "enable",
           "guid",
+          "hub",
+          "hubCut",
           "id",
           "inboundCount",
           "inboundSyncMode",
@@ -6224,6 +6274,11 @@
             "nullable": true,
             "type": "string"
           },
+          "attachAllClients": {
+            "description": "AttachAllClients and HubCode apply to hub nodes; nil and empty keep what is stored.",
+            "nullable": true,
+            "type": "boolean"
+          },
           "basePath": {
             "type": "string"
           },
@@ -6232,6 +6287,9 @@
           },
           "enable": {
             "type": "boolean"
+          },
+          "hubCode": {
+            "type": "string"
           },
           "id": {
             "type": "integer"
@@ -6801,6 +6859,10 @@
             "example": false,
             "type": "boolean"
           },
+          "attachAllClients": {
+            "example": false,
+            "type": "boolean"
+          },
           "basePath": {
             "example": "/",
             "type": "string"
@@ -6852,6 +6914,14 @@
             "format": "int64",
             "nullable": true,
             "type": "integer"
+          },
+          "hub": {
+            "example": false,
+            "type": "boolean"
+          },
+          "hubCut": {
+            "example": false,
+            "type": "boolean"
           },
           "id": {
             "example": 1,
@@ -7020,6 +7090,7 @@
           "activeCount",
           "address",
           "allowPrivateAddress",
+          "attachAllClients",
           "basePath",
           "clientCount",
           "configDirty",
@@ -7031,6 +7102,8 @@
           "enable",
           "guid",
           "hasApiToken",
+          "hub",
+          "hubCut",
           "id",
           "inboundCount",
           "inboundSyncMode",
@@ -18776,6 +18849,7 @@
                       "activeCount": 20,
                       "address": "node.example.com",
                       "allowPrivateAddress": false,
+                      "attachAllClients": false,
                       "basePath": "/",
                       "clientCount": 25,
                       "configDirty": false,
@@ -18788,6 +18862,8 @@
                       "guid": "node-guid",
                       "hasApiToken": true,
                       "heartbeatAgeMillis": 1250,
+                      "hub": false,
+                      "hubCut": false,
                       "id": 1,
                       "inboundCount": 3,
                       "inboundSyncMode": "all",
@@ -19052,6 +19128,7 @@
                     "activeCount": 20,
                     "address": "node.example.com",
                     "allowPrivateAddress": false,
+                    "attachAllClients": false,
                     "basePath": "/",
                     "clientCount": 25,
                     "configDirty": false,
@@ -19064,6 +19141,8 @@
                     "guid": "node-guid",
                     "hasApiToken": true,
                     "heartbeatAgeMillis": 1250,
+                    "hub": false,
+                    "hubCut": false,
                     "id": 1,
                     "inboundCount": 3,
                     "inboundSyncMode": "all",
@@ -19158,6 +19237,276 @@
         }
       }
     },
+    "/panel/api/nodes/hub/preview": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Test a connection code and list the hub inbounds it offers. Nothing is saved.",
+        "operationId": "post_panel_api_nodes_hub_preview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "code": "3xhub1.…",
+                "allowPrivateAddress": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/HubPreview"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "host": "hub.example.com",
+                    "inbounds": [
+                      {
+                        "id": 7,
+                        "listen": "127.0.0.1",
+                        "port": 443,
+                        "protocol": "vless",
+                        "remark": "VLESS-443",
+                        "tag": "in-443"
+                      }
+                    ],
+                    "url": "https://hub.example.com:2053/"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/hub/connect": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Add the hub named by a connection code as a node.",
+        "operationId": "post_panel_api_nodes_hub_connect",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "code": "3xhub1.…",
+                "name": "hub",
+                "attachAllClients": true,
+                "inboundTags": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/NodeView"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "activeCount": 20,
+                    "address": "node.example.com",
+                    "allowPrivateAddress": false,
+                    "attachAllClients": false,
+                    "basePath": "/",
+                    "clientCount": 25,
+                    "configDirty": false,
+                    "configDirtyAt": 0,
+                    "cpuPct": 12.5,
+                    "createdAt": 1700000000,
+                    "depletedCount": 1,
+                    "disabledCount": 2,
+                    "enable": true,
+                    "guid": "node-guid",
+                    "hasApiToken": true,
+                    "heartbeatAgeMillis": 1250,
+                    "hub": false,
+                    "hubCut": false,
+                    "id": 1,
+                    "inboundCount": 3,
+                    "inboundSyncMode": "all",
+                    "inboundTags": [
+                      "in-443-tcp"
+                    ],
+                    "lastError": "",
+                    "lastHeartbeat": 1700000000,
+                    "latencyMs": 42,
+                    "memPct": 45.2,
+                    "name": "edge-1",
+                    "netDown": 1048576,
+                    "netUp": 2097152,
+                    "onlineCount": 5,
+                    "onlineObservation": null,
+                    "onlineTotalCount": 9,
+                    "outboundTag": "direct",
+                    "panelVersion": "v3.x.x",
+                    "parentGuid": "",
+                    "pinnedCertSha256": "",
+                    "port": 2053,
+                    "remark": "Primary edge",
+                    "routingError": "",
+                    "routingHash": "",
+                    "scheme": "https",
+                    "sharedRouting": false,
+                    "status": "online",
+                    "telemetry": null,
+                    "tlsVerifyMode": "verify",
+                    "transitive": false,
+                    "unavailableMetrics": [
+                      ""
+                    ],
+                    "updatedAt": 1700003600,
+                    "uptimeSecs": 86400,
+                    "xrayError": "",
+                    "xrayState": "running",
+                    "xrayVersion": "25.10.31"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/hub/refused/{id}": {
+      "get": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Clients of this panel the hub would not take because the name is in use there.",
+        "operationId": "get_panel_api_nodes_hub_refused_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Node ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/HubLinkConflict"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "credential": "9f86d081884c7d65",
+                      "email": "alice",
+                      "protocol": "vless",
+                      "seenAt": 1767225600000
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/hub/retry/{id}": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Ask the hub to decide the refused clients again.",
+        "operationId": "post_panel_api_nodes_hub_retry_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Node ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/panel/api/nodes/add": {
       "post": {
         "tags": [
@@ -19212,6 +19561,7 @@
                     "activeCount": 20,
                     "address": "node.example.com",
                     "allowPrivateAddress": false,
+                    "attachAllClients": false,
                     "basePath": "/",
                     "clientCount": 25,
                     "configDirty": false,
@@ -19224,6 +19574,8 @@
                     "guid": "node-guid",
                     "hasApiToken": true,
                     "heartbeatAgeMillis": 1250,
+                    "hub": false,
+                    "hubCut": false,
                     "id": 1,
                     "inboundCount": 3,
                     "inboundSyncMode": "all",
@@ -19338,7 +19690,7 @@
         "tags": [
           "Nodes"
         ],
-        "summary": "Delete a node. Inbounds bound to it are not auto-migrated.",
+        "summary": "Delete a node. Inbounds bound to it are not auto-migrated. A hub node is left first and its inbounds removed here; clients stay.",
         "operationId": "post_panel_api_nodes_del_id",
         "parameters": [
           {
@@ -19348,6 +19700,15 @@
             "description": "Node ID.",
             "schema": {
               "type": "integer"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": true,
+            "description": "Delete even if the hub cannot be reached.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -20489,7 +20850,9 @@
                   "success": true,
                   "obj": [
                     {
+                      "credential": "9f86d081884c7d65",
                       "email": "alice",
+                      "protocol": "vless",
                       "seenAt": 1767225600000
                     }
                   ]
@@ -20537,6 +20900,97 @@
         ],
         "summary": "Called by a connected panel with its link token: reconnect after leaving. Refused after a disconnect made on this server.",
         "operationId": "post_panel_api_hub_join",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/hub/refused": {
+      "get": {
+        "tags": [
+          "Connected panels"
+        ],
+        "summary": "Called by a connected panel with its link token: its clients this server would not take.",
+        "operationId": "get_panel_api_hub_refused",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/HubLinkConflict"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "credential": "9f86d081884c7d65",
+                      "email": "alice",
+                      "protocol": "vless",
+                      "seenAt": 1767225600000
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/hub/refused/clear": {
+      "post": {
+        "tags": [
+          "Connected panels"
+        ],
+        "summary": "Called by a connected panel with its link token: decide these names again on the next push.",
+        "operationId": "post_panel_api_hub_refused_clear",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "emails": [
+                  "alice"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful response",
@@ -26218,6 +26672,7 @@
                   "activeCount": 20,
                   "address": "node.example.com",
                   "allowPrivateAddress": false,
+                  "attachAllClients": false,
                   "basePath": "/",
                   "clientCount": 25,
                   "configDirty": false,
@@ -26230,6 +26685,8 @@
                   "guid": "node-guid",
                   "hasApiToken": true,
                   "heartbeatAgeMillis": 1250,
+                  "hub": false,
+                  "hubCut": false,
                   "id": 1,
                   "inboundCount": 3,
                   "inboundSyncMode": "all",

@@ -41,6 +41,14 @@ _openapi:
       title: 'Called by a connected panel with its link token: reconnect after
         leaving. Refused after a disconnect made on this server.'
       url: '#called-by-a-connected-panel-with-its-link-token-reconnect-after-leaving-refused-after-a-disconnect-made-on-this-server'
+    - depth: 2
+      title: 'Called by a connected panel with its link token: its clients this server
+        would not take.'
+      url: '#called-by-a-connected-panel-with-its-link-token-its-clients-this-server-would-not-take'
+    - depth: 2
+      title: 'Called by a connected panel with its link token: decide these names
+        again on the next push.'
+      url: '#called-by-a-connected-panel-with-its-link-token-decide-these-names-again-on-the-next-push'
   structuredData:
     headings:
       - content: List connected panels with their state, client count, online count,
@@ -67,6 +75,12 @@ _openapi:
       - content: 'Called by a connected panel with its link token: reconnect after
           leaving. Refused after a disconnect made on this server.'
         id: called-by-a-connected-panel-with-its-link-token-reconnect-after-leaving-refused-after-a-disconnect-made-on-this-server
+      - content: 'Called by a connected panel with its link token: its clients this
+          server would not take.'
+        id: called-by-a-connected-panel-with-its-link-token-its-clients-this-server-would-not-take
+      - content: 'Called by a connected panel with its link token: decide these names
+          again on the next push.'
+        id: called-by-a-connected-panel-with-its-link-token-decide-these-names-again-on-the-next-push
     contents: []
 ---
 
@@ -77,7 +91,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/hub/links","method":"get"},{"path":"/panel/api/hub/links/add","method":"post"},{"path":"/panel/api/hub/links/newCode/{id}","method":"post"},{"path":"/panel/api/hub/links/rename/{id}","method":"post"},{"path":"/panel/api/hub/links/disconnect/{id}","method":"post"},{"path":"/panel/api/hub/links/connect/{id}","method":"post"},{"path":"/panel/api/hub/links/del/{id}","method":"post"},{"path":"/panel/api/hub/links/{id}/conflicts","method":"get"},{"path":"/panel/api/hub/leave","method":"post"},{"path":"/panel/api/hub/join","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/hub/links","method":"get"},{"path":"/panel/api/hub/links/add","method":"post"},{"path":"/panel/api/hub/links/newCode/{id}","method":"post"},{"path":"/panel/api/hub/links/rename/{id}","method":"post"},{"path":"/panel/api/hub/links/disconnect/{id}","method":"post"},{"path":"/panel/api/hub/links/connect/{id}","method":"post"},{"path":"/panel/api/hub/links/del/{id}","method":"post"},{"path":"/panel/api/hub/links/{id}/conflicts","method":"get"},{"path":"/panel/api/hub/leave","method":"post"},{"path":"/panel/api/hub/join","method":"post"},{"path":"/panel/api/hub/refused","method":"get"},{"path":"/panel/api/hub/refused/clear","method":"post"}]} showTitle />
     </>
   );
 }

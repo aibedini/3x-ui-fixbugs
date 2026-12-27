@@ -32,5 +32,8 @@ type HubLinkClient struct {
 type HubLinkConflict struct {
 	LinkId int    `json:"-" gorm:"primaryKey;autoIncrement:false"`
 	Email  string `json:"email" gorm:"primaryKey" example:"alice"`
-	SeenAt int64  `json:"seenAt" example:"1767225600000"`
+	// Protocol and Credential (a digest) let the sender tell a changed client apart.
+	Protocol   string `json:"protocol" example:"vless"`
+	Credential string `json:"credential" example:"9f86d081884c7d65"`
+	SeenAt     int64  `json:"seenAt" example:"1767225600000"`
 }

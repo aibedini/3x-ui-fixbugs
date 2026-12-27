@@ -1242,7 +1242,9 @@ export const EXAMPLES: Record<string, unknown> = {
     "name": "office-panel"
   },
   "HubLinkConflict": {
+    "credential": "9f86d081884c7d65",
     "email": "alice",
+    "protocol": "vless",
     "seenAt": 1767225600000
   },
   "HubLinkView": {
@@ -1256,6 +1258,20 @@ export const EXAMPLES: Record<string, unknown> = {
     "state": "active",
     "usage": 1073741824,
     "waiting": false
+  },
+  "HubPreview": {
+    "host": "hub.example.com",
+    "inbounds": [
+      {
+        "id": 7,
+        "listen": "127.0.0.1",
+        "port": 443,
+        "protocol": "vless",
+        "remark": "VLESS-443",
+        "tag": "in-443"
+      }
+    ],
+    "url": "https://hub.example.com:2053/"
   },
   "HwidSlotStatus": {
     "active": true,
@@ -1577,6 +1593,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "activeCount": 23,
     "address": "node1.example.com",
     "allowPrivateAddress": false,
+    "attachAllClients": false,
     "basePath": "/",
     "clientCount": 27,
     "configDirty": false,
@@ -1587,6 +1604,8 @@ export const EXAMPLES: Record<string, unknown> = {
     "disabledCount": 3,
     "enable": true,
     "guid": "",
+    "hub": false,
+    "hubCut": false,
     "id": 1,
     "inboundCount": 5,
     "inboundSyncMode": "all",
@@ -1675,9 +1694,11 @@ export const EXAMPLES: Record<string, unknown> = {
     "address": "",
     "allowPrivateAddress": false,
     "apiToken": null,
+    "attachAllClients": null,
     "basePath": "",
     "clearApiToken": false,
     "enable": false,
+    "hubCode": "",
     "id": 0,
     "inboundSyncMode": "all",
     "inboundTags": [
@@ -1860,6 +1881,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "activeCount": 20,
     "address": "node.example.com",
     "allowPrivateAddress": false,
+    "attachAllClients": false,
     "basePath": "/",
     "clientCount": 25,
     "configDirty": false,
@@ -1872,6 +1894,8 @@ export const EXAMPLES: Record<string, unknown> = {
     "guid": "node-guid",
     "hasApiToken": true,
     "heartbeatAgeMillis": 1250,
+    "hub": false,
+    "hubCut": false,
     "id": 1,
     "inboundCount": 3,
     "inboundSyncMode": "all",

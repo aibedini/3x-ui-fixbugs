@@ -1,6 +1,8 @@
 package service
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"slices"
 	"strings"
@@ -25,7 +27,8 @@ type hubEdit struct {
 	push   []any
 	remove map[string]bool // lower-case names
 
-	claim, refused, dropped []string
+	claim, dropped []string
+	refused        []model.HubLinkConflict
 }
 
 func hubKey(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
@@ -143,7 +146,7 @@ func (e *hubEdit) apply(tx *gorm.DB, stored *model.Inbound) (string, map[string]
 			if owners.theirs[key] && hubSameCredential(stored.Protocol, client, current) {
 				e.claim = append(e.claim, key)
 			} else {
-				e.refused = append(e.refused, key)
+				e.refuse(stored.Protocol, client)
 			}
 		case (e.evict || owners.mine[key]) && (e.remove[key] || e.roster && owners.mineHere[key]):
 			// Another link on this inbound keeps the shared client alive.
@@ -189,7 +192,7 @@ func (e *hubEdit) apply(tx *gorm.DB, stored *model.Inbound) (string, map[string]
 			accepted = false
 		}
 		if !accepted {
-			e.refused = append(e.refused, key)
+			e.refuse(stored.Protocol, client)
 			continue
 		}
 		for _, address := range client.AllowedIPs {
@@ -201,6 +204,18 @@ func (e *hubEdit) apply(tx *gorm.DB, stored *model.Inbound) (string, map[string]
 	fields["clients"] = out
 	settings, err := encodeSettings(fields)
 	return settings, retained, err
+}
+
+// HubCredentialDigest identifies a client's secret for a protocol without carrying it.
+func HubCredentialDigest(protocol model.Protocol, client model.Client) string {
+	sum := sha256.Sum256([]byte(rosterCredential(protocol, client)))
+	return hex.EncodeToString(sum[:8])
+}
+
+func (e *hubEdit) refuse(protocol model.Protocol, client model.Client) {
+	e.refused = append(e.refused, model.HubLinkConflict{
+		Email: hubKey(client.Email), Protocol: string(protocol), Credential: HubCredentialDigest(protocol, client),
+	})
 }
 
 // accepts decides whether a name new to the inbound may be the link's.
@@ -246,8 +261,8 @@ func (e *hubEdit) record(tx *gorm.DB, inboundID int) ([]string, error) {
 		}
 	}
 	now := time.Now().UnixMilli()
-	for _, email := range e.refused {
-		row := model.HubLinkConflict{LinkId: e.linkID, Email: email, SeenAt: now}
+	for _, row := range e.refused {
+		row.LinkId, row.SeenAt = e.linkID, now
 		if err := tx.Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error; err != nil {
 			return nil, err
 		}

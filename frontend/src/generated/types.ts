@@ -1044,7 +1044,9 @@ export interface HubLinkCode {
 }
 
 export interface HubLinkConflict {
+  credential: string;
   email: string;
+  protocol: string;
   seenAt: number;
 }
 
@@ -1059,6 +1061,12 @@ export interface HubLinkView {
   state: string;
   usage: number;
   waiting: boolean;
+}
+
+export interface HubPreview {
+  host: string;
+  inbounds: RemoteInboundOption[];
+  url: string;
 }
 
 export interface HwidSlotStatus {
@@ -1346,6 +1354,7 @@ export interface Node {
   activeCount: number;
   address: string;
   allowPrivateAddress: boolean;
+  attachAllClients: boolean;
   basePath: string;
   clientCount: number;
   configDirty: boolean;
@@ -1356,6 +1365,8 @@ export interface Node {
   disabledCount: number;
   enable: boolean;
   guid: string;
+  hub: boolean;
+  hubCut: boolean;
   id: number;
   inboundCount: number;
   inboundSyncMode: string;
@@ -1437,9 +1448,11 @@ export interface NodeMutationRequest {
   address: string;
   allowPrivateAddress: boolean;
   apiToken?: string | null;
+  attachAllClients?: boolean | null;
   basePath: string;
   clearApiToken?: boolean;
   enable: boolean;
+  hubCode?: string;
   id: number;
   inboundSyncMode: string;
   inboundTags: string[];
@@ -1558,6 +1571,7 @@ export interface NodeView {
   activeCount: number;
   address: string;
   allowPrivateAddress: boolean;
+  attachAllClients: boolean;
   basePath: string;
   clientCount: number;
   configDirty: boolean;
@@ -1570,6 +1584,8 @@ export interface NodeView {
   guid: string;
   hasApiToken: boolean;
   heartbeatAgeMillis?: number | null;
+  hub: boolean;
+  hubCut: boolean;
   id: number;
   inboundCount: number;
   inboundSyncMode: string;

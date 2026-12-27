@@ -253,6 +253,10 @@ func (s *InboundService) reconcileNode(ctx context.Context, rt *runtime.Remote, 
 				continue
 			}
 		}
+		// The hub owns its inbounds and refuses a new one; the next snapshot drops ours.
+		if n.Hub && !existsOnNode {
+			continue
+		}
 		var runtimeIb *model.Inbound
 		var prepErr error
 		if pushCtx.Err() == nil {
@@ -1101,14 +1105,14 @@ func loadNodeMergeScope(db *gorm.DB, nodeID int, sampledNode *model.Node) (model
 	var row model.Node
 	if sampledNode == nil {
 		// Direct/internal callers retain their existing narrow merge lookup.
-		db.Select("guid", "config_dirty", "config_dirty_at", "inbound_sync_mode", "inbound_tags").Where("id = ?", nodeID).First(&row)
+		db.Select("guid", "config_dirty", "config_dirty_at", "inbound_sync_mode", "inbound_tags", "hub", "hub_epoch").Where("id = ?", nodeID).First(&row)
 		row.Id = nodeID
 		return row, nil
 	}
 	err := db.Select("id", "created_at", "inbounds_adopted_at", "enable", "status", "guid", "uptime_secs", "scheme",
 		"address", "port", "base_path", "api_token", "allow_private_address",
 		"tls_verify_mode", "pinned_cert_sha256", "outbound_tag", "config_dirty", "config_dirty_at",
-		"inbound_sync_mode", "inbound_tags").Where("id = ?", nodeID).First(&row).Error
+		"inbound_sync_mode", "inbound_tags", "hub", "hub_epoch").Where("id = ?", nodeID).First(&row).Error
 	if err != nil {
 		return row, err
 	}
@@ -1229,6 +1233,13 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 	// Re-read inside the serialized writer: a client added while this snapshot
 	// was in flight marks the node dirty after the caller sampled the flag.
 	dirty = dirty || nodeRow.ConfigDirty
+	if nodeRow.Hub && snap != nil {
+		pushFirst, err := takeHubEpoch(db, nodeID, nodeRow.HubEpoch, snap.HubEpoch)
+		if err != nil {
+			return false, err
+		}
+		dirty = dirty || pushFirst
+	}
 	// Adoption, record sync and sweeps still run on a just-pushed tick; only the
 	// client lifecycle merge waits for a snapshot that reflects the push.
 	lifecycleFrozen := dirty || justPushed
@@ -1721,7 +1732,8 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 			}
 			updates := map[string]any{}
 			protected := fences.protectsInbound(c)
-			if !dirty && !protected && snapshotDropsEveryHubClient(tx, c.Id, adoptedSettings, &settingsCache) {
+			if !dirty && !protected && snapshotDropsEveryHubClient(tx, c.Id, adoptedSettings, &settingsCache) &&
+				(!nodeRow.Hub || !hubRefusedEveryClient(tx, c.Id, snap.HubRefused)) {
 				degradedInbounds[c.Id] = c.Tag
 			} else if !dirty && !protected {
 				pendingAdopts[c.Id] = pendingAdopt{wireSettings: adoptedSettings, config: nodeInboundConfigUpdates(c, snapIb)}
@@ -2327,6 +2339,10 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 		}
 
 		// A client detached here may have been attached to another inbound by the same snapshot.
+		// A hub refusing a client says nothing about whether this panel still wants it.
+		if nodeRow.Hub {
+			clear(detached)
+		}
 		marked, err := markDetachedSyncOrphans(tx, slices.Sorted(maps.Keys(detached)), nodeID, now)
 		if err != nil {
 			return false, fmt.Errorf("mark node %d sync orphans: %w", nodeID, err)

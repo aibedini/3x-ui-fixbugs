@@ -4475,8 +4475,17 @@ export const SCHEMAS: Record<string, unknown> = {
   "HubLinkConflict": {
     "description": "HubLinkConflict is a client the hub refused because its name belongs to someone else.",
     "properties": {
+      "credential": {
+        "example": "9f86d081884c7d65",
+        "type": "string"
+      },
       "email": {
         "example": "alice",
+        "type": "string"
+      },
+      "protocol": {
+        "description": "Protocol and Credential (a digest) let the sender tell a changed client apart.",
+        "example": "vless",
         "type": "string"
       },
       "seenAt": {
@@ -4486,7 +4495,9 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
+      "credential",
       "email",
+      "protocol",
       "seenAt"
     ],
     "type": "object"
@@ -4549,6 +4560,31 @@ export const SCHEMAS: Record<string, unknown> = {
       "state",
       "usage",
       "waiting"
+    ],
+    "type": "object"
+  },
+  "HubPreview": {
+    "description": "HubPreview is what a connection code leads to, before anything is saved.",
+    "properties": {
+      "host": {
+        "example": "hub.example.com",
+        "type": "string"
+      },
+      "inbounds": {
+        "items": {
+          "$ref": "#/components/schemas/RemoteInboundOption"
+        },
+        "type": "array"
+      },
+      "url": {
+        "example": "https://hub.example.com:2053/",
+        "type": "string"
+      }
+    },
+    "required": [
+      "host",
+      "inbounds",
+      "url"
     ],
     "type": "object"
   },
@@ -5757,6 +5793,10 @@ export const SCHEMAS: Record<string, unknown> = {
       "allowPrivateAddress": {
         "type": "boolean"
       },
+      "attachAllClients": {
+        "description": "AttachAllClients keeps every client of this panel on the hub's inbounds.",
+        "type": "boolean"
+      },
       "basePath": {
         "example": "/",
         "type": "string"
@@ -5796,6 +5836,13 @@ export const SCHEMAS: Record<string, unknown> = {
       "guid": {
         "description": "Guid is the remote panel's stable self-identifier (its panelGuid),\nlearned from each heartbeat. It is the globally stable node identity used\nto attribute online clients/inbounds to the physical node across a chain\nof nodes (#4983); panel-local autoincrement ids don't survive a hop.\nObserved-state only — never user-edited.",
         "type": "string"
+      },
+      "hub": {
+        "description": "Hub marks a node that is a hub serving only this panel's clients; HubCut that\nthe hub disconnected this panel. HubEpoch is the last connection epoch seen.",
+        "type": "boolean"
+      },
+      "hubCut": {
+        "type": "boolean"
       },
       "id": {
         "example": 1,
@@ -5963,6 +6010,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "activeCount",
       "address",
       "allowPrivateAddress",
+      "attachAllClients",
       "basePath",
       "clientCount",
       "configDirty",
@@ -5973,6 +6021,8 @@ export const SCHEMAS: Record<string, unknown> = {
       "disabledCount",
       "enable",
       "guid",
+      "hub",
+      "hubCut",
       "id",
       "inboundCount",
       "inboundSyncMode",
@@ -6198,6 +6248,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "nullable": true,
         "type": "string"
       },
+      "attachAllClients": {
+        "description": "AttachAllClients and HubCode apply to hub nodes; nil and empty keep what is stored.",
+        "nullable": true,
+        "type": "boolean"
+      },
       "basePath": {
         "type": "string"
       },
@@ -6206,6 +6261,9 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "enable": {
         "type": "boolean"
+      },
+      "hubCode": {
+        "type": "string"
       },
       "id": {
         "type": "integer"
@@ -6775,6 +6833,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": false,
         "type": "boolean"
       },
+      "attachAllClients": {
+        "example": false,
+        "type": "boolean"
+      },
       "basePath": {
         "example": "/",
         "type": "string"
@@ -6826,6 +6888,14 @@ export const SCHEMAS: Record<string, unknown> = {
         "format": "int64",
         "nullable": true,
         "type": "integer"
+      },
+      "hub": {
+        "example": false,
+        "type": "boolean"
+      },
+      "hubCut": {
+        "example": false,
+        "type": "boolean"
       },
       "id": {
         "example": 1,
@@ -6994,6 +7064,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "activeCount",
       "address",
       "allowPrivateAddress",
+      "attachAllClients",
       "basePath",
       "clientCount",
       "configDirty",
@@ -7005,6 +7076,8 @@ export const SCHEMAS: Record<string, unknown> = {
       "enable",
       "guid",
       "hasApiToken",
+      "hub",
+      "hubCut",
       "id",
       "inboundCount",
       "inboundSyncMode",

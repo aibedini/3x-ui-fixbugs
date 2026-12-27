@@ -2855,6 +2855,34 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
+        path: '/panel/api/nodes/hub/preview',
+        summary: 'Test a connection code and list the hub inbounds it offers. Nothing is saved.',
+        body: '{\n  "code": "3xhub1.…",\n  "allowPrivateAddress": false\n}',
+        responseSchema: 'HubPreview',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/hub/connect',
+        summary: 'Add the hub named by a connection code as a node.',
+        body: '{\n  "code": "3xhub1.…",\n  "name": "hub",\n  "attachAllClients": true,\n  "inboundTags": []\n}',
+        responseSchema: 'NodeView',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/nodes/hub/refused/:id',
+        summary: 'Clients of this panel the hub would not take because the name is in use there.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Node ID.' }],
+        responseSchema: 'HubLinkConflict',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/hub/retry/:id',
+        summary: 'Ask the hub to decide the refused clients again.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Node ID.' }],
+      },
+      {
+        method: 'POST',
         path: '/panel/api/nodes/add',
         summary:
           'Register a new remote node. Provide its URL, write-only apiToken, and optional remark / allowPrivateAddress flag. Responses expose hasApiToken only.',
@@ -2872,8 +2900,17 @@ export const sections: readonly Section[] = [
       {
         method: 'POST',
         path: '/panel/api/nodes/del/:id',
-        summary: 'Delete a node. Inbounds bound to it are not auto-migrated.',
-        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Node ID.' }],
+        summary:
+          'Delete a node. Inbounds bound to it are not auto-migrated. A hub node is left first and its inbounds removed here; clients stay.',
+        params: [
+          { name: 'id', in: 'path', type: 'number', desc: 'Node ID.' },
+          {
+            name: 'force',
+            in: 'query',
+            type: 'boolean',
+            desc: 'Delete even if the hub cannot be reached.',
+          },
+        ],
       },
       {
         method: 'POST',
@@ -3091,6 +3128,21 @@ export const sections: readonly Section[] = [
         path: '/panel/api/hub/join',
         summary:
           'Called by a connected panel with its link token: reconnect after leaving. Refused after a disconnect made on this server.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/hub/refused',
+        summary:
+          'Called by a connected panel with its link token: its clients this server would not take.',
+        responseSchema: 'HubLinkConflict',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/hub/refused/clear',
+        summary:
+          'Called by a connected panel with its link token: decide these names again on the next push.',
+        body: '{\n  "emails": ["alice"]\n}',
       },
     ],
   },

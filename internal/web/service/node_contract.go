@@ -62,6 +62,10 @@ type NodeView struct {
 	UpdatedAt           int64                `json:"updatedAt" example:"1700003600"`
 
 	OnlineObservation *xray.NodeOnlineObservation `json:"onlineObservation,omitempty"`
+
+	Hub              bool `json:"hub" example:"false"`
+	HubCut           bool `json:"hubCut" example:"false"`
+	AttachAllClients bool `json:"attachAllClients" example:"false"`
 }
 
 func toNodeView(n *model.Node) *NodeView {
@@ -118,6 +122,10 @@ func toNodeView(n *model.Node) *NodeView {
 		UpdatedAt:           n.UpdatedAt,
 
 		OnlineObservation: n.OnlineObservation,
+
+		Hub:              n.Hub,
+		HubCut:           n.HubCut,
+		AttachAllClients: n.AttachAllClients,
 	}
 }
 
@@ -149,6 +157,9 @@ type NodeMutationRequest struct {
 	InboundSyncMode     string   `json:"inboundSyncMode" form:"inboundSyncMode" validate:"omitempty,oneof=all selected"`
 	InboundTags         []string `json:"inboundTags" form:"inboundTags"`
 	OutboundTag         string   `json:"outboundTag" form:"outboundTag"`
+	// AttachAllClients and HubCode apply to hub nodes; nil and empty keep what is stored.
+	AttachAllClients *bool  `json:"attachAllClients,omitempty" form:"attachAllClients"`
+	HubCode          string `json:"hubCode,omitempty" form:"hubCode"`
 }
 
 func (r *NodeMutationRequest) validateCredentials(create bool) error {

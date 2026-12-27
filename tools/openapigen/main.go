@@ -134,6 +134,7 @@ func run(root, outDir string) error {
 				"InboundOption",
 				"HubLinkView",
 				"HubLinkCode",
+				"HubPreview",
 				"InboundTagChangeCheck",
 				"InboundMovePreview",
 				"InboundMoveStatus",

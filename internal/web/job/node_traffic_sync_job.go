@@ -767,6 +767,9 @@ func (j *NodeTrafficSyncJob) syncOne(pollCtx context.Context, mgr *runtime.Manag
 	changed, err := j.inboundService.MergeScheduledNodeTraffic(pollCtx, n, snap, onlinePoll, observedAt, stamp, authority, syncCanAdopt, func(metrics *runtime.TrafficSnapshot) {
 		j.recordNodeClientSpeed(pollCtx, n.Id, metrics, time.Now())
 	})
+	if err == nil && n.Hub && n.AttachAllClients {
+		service.QueueHubAttach(n.Id, snap.HubRefused)
+	}
 	if err != nil {
 		if errors.Is(err, service.ErrStaleInboundMovePoll) {
 			outcome = "stale_move"

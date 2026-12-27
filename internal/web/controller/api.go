@@ -160,6 +160,8 @@ var nodeSyncScopeAllow = map[string]map[string]struct{}{
 	"/hosts/list":                  {http.MethodGet: {}},
 	"/hub/leave":                   {http.MethodPost: {}},
 	"/hub/join":                    {http.MethodPost: {}},
+	"/hub/refused":                 {http.MethodGet: {}},
+	"/hub/refused/clear":           {http.MethodPost: {}},
 }
 
 var nodeAdminScopeAllow = map[string]map[string]struct{}{

@@ -335,6 +335,20 @@ func (s *HubService) Conflicts(id int) ([]model.HubLinkConflict, error) {
 	return rows, err
 }
 
+// ClearRefused forgets refused names so the link's next push decides them again.
+func (s *HubService) ClearRefused(linkID int, emails []string) error {
+	for _, batch := range chunkStrings(emails, sqlInChunk) {
+		keys := make([]string, len(batch))
+		for i, email := range batch {
+			keys[i] = hubKey(email)
+		}
+		if err := database.GetDB().Where("link_id = ? AND email IN ?", linkID, keys).Delete(&model.HubLinkConflict{}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Links lists the connected panels with what each one has here.
 func (s *HubService) Links() ([]HubLinkView, error) {
 	db := database.GetDB()

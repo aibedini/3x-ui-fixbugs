@@ -999,6 +999,14 @@ type Node struct {
 
 	DownNotified bool `json:"-" gorm:"column:down_notified;default:false"`
 
+	// Hub marks a node that is a hub serving only this panel's clients; HubCut that
+	// the hub disconnected this panel. HubEpoch is the last connection epoch seen.
+	Hub      bool `json:"hub" gorm:"column:hub;default:false"`
+	HubCut   bool `json:"hubCut" gorm:"column:hub_cut;default:false"`
+	HubEpoch int  `json:"-" gorm:"column:hub_epoch;default:0"`
+	// AttachAllClients keeps every client of this panel on the hub's inbounds.
+	AttachAllClients bool `json:"attachAllClients" gorm:"column:attach_all_clients;default:false"`
+
 	InboundCount int `json:"inboundCount" gorm:"-" example:"5"`
 	ClientCount  int `json:"clientCount" gorm:"-" example:"27"`
 	OnlineCount  int `json:"onlineCount" gorm:"-" example:"3"`

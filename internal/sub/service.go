@@ -1084,7 +1084,9 @@ func (s *SubService) loadInboundsBySubId(subId string) ([]*model.Inbound, error)
 		WHERE
 			inbounds.protocol in ('vmess','vless','trojan','shadowsocks','hysteria','wireguard','amneziawg','mtproto','tuic','masque')
 			AND clients.sub_id = ? AND inbounds.enable = ?
-	)`, subId, true).Order("sub_sort_index ASC").Order("id ASC")
+			AND (inbounds.node_id IS NULL OR inbounds.node_id NOT IN (
+				SELECT id FROM nodes WHERE hub = ? AND (enable = ? OR hub_cut = ?)))
+	)`, subId, true, true, false, true).Order("sub_sort_index ASC").Order("id ASC")
 	if cached {
 		query = query.Omit("settings")
 	}

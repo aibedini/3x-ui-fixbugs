@@ -1132,7 +1132,9 @@ export const HubLinkCodeSchema = z.object({
 export type HubLinkCode = z.infer<typeof HubLinkCodeSchema>;
 
 export const HubLinkConflictSchema = z.object({
+  credential: z.string(),
   email: z.string(),
+  protocol: z.string(),
   seenAt: z.number().int(),
 });
 export type HubLinkConflict = z.infer<typeof HubLinkConflictSchema>;
@@ -1150,6 +1152,13 @@ export const HubLinkViewSchema = z.object({
   waiting: z.boolean(),
 });
 export type HubLinkView = z.infer<typeof HubLinkViewSchema>;
+
+export const HubPreviewSchema = z.object({
+  host: z.string(),
+  inbounds: z.array(z.lazy(() => RemoteInboundOptionSchema)),
+  url: z.string(),
+});
+export type HubPreview = z.infer<typeof HubPreviewSchema>;
 
 export const HwidSlotStatusSchema = z.object({
   active: z.boolean(),
@@ -1466,6 +1475,7 @@ export const NodeSchema = z.object({
   activeCount: z.number().int(),
   address: z.string(),
   allowPrivateAddress: z.boolean(),
+  attachAllClients: z.boolean(),
   basePath: z.string(),
   clientCount: z.number().int(),
   configDirty: z.boolean(),
@@ -1476,6 +1486,8 @@ export const NodeSchema = z.object({
   disabledCount: z.number().int(),
   enable: z.boolean(),
   guid: z.string(),
+  hub: z.boolean(),
+  hubCut: z.boolean(),
   id: z.number().int(),
   inboundCount: z.number().int(),
   inboundSyncMode: z.enum(['all', 'selected']),
@@ -1562,9 +1574,11 @@ export const NodeMutationRequestSchema = z.object({
   address: z.string(),
   allowPrivateAddress: z.boolean(),
   apiToken: z.string().nullable().optional(),
+  attachAllClients: z.boolean().nullable().optional(),
   basePath: z.string(),
   clearApiToken: z.boolean().optional(),
   enable: z.boolean(),
+  hubCode: z.string().optional(),
   id: z.number().int(),
   inboundSyncMode: z.enum(['all', 'selected']),
   inboundTags: z.array(z.string()),
@@ -1696,6 +1710,7 @@ export const NodeViewSchema = z.object({
   activeCount: z.number().int(),
   address: z.string(),
   allowPrivateAddress: z.boolean(),
+  attachAllClients: z.boolean(),
   basePath: z.string(),
   clientCount: z.number().int(),
   configDirty: z.boolean(),
@@ -1708,6 +1723,8 @@ export const NodeViewSchema = z.object({
   guid: z.string(),
   hasApiToken: z.boolean(),
   heartbeatAgeMillis: z.number().int().nullable().optional(),
+  hub: z.boolean(),
+  hubCut: z.boolean(),
   id: z.number().int(),
   inboundCount: z.number().int(),
   inboundSyncMode: z.string(),

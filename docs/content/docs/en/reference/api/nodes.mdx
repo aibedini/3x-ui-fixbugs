@@ -41,6 +41,20 @@ _openapi:
         panel.
       url: '#fetch-a-nodes-own-web-tls-certificatekey-file-paths-proxied-to-the-node-used-by-the-inbound-forms-set-cert-from-panel-so-a-node-assigned-inbound-gets-paths-that-exist-on-the-node-not-the-central-panel'
     - depth: 2
+      title: Test a connection code and list the hub inbounds it offers. Nothing is
+        saved.
+      url: '#test-a-connection-code-and-list-the-hub-inbounds-it-offers-nothing-is-saved'
+    - depth: 2
+      title: Add the hub named by a connection code as a node.
+      url: '#add-the-hub-named-by-a-connection-code-as-a-node'
+    - depth: 2
+      title: Clients of this panel the hub would not take because the name is in use
+        there.
+      url: '#clients-of-this-panel-the-hub-would-not-take-because-the-name-is-in-use-there'
+    - depth: 2
+      title: Ask the hub to decide the refused clients again.
+      url: '#ask-the-hub-to-decide-the-refused-clients-again'
+    - depth: 2
       title: Register a new remote node. Provide its URL, write-only apiToken, and
         optional remark / allowPrivateAddress flag. Responses expose hasApiToken
         only.
@@ -51,8 +65,9 @@ _openapi:
         clear it.'
       url: '#replace-a-nodes-connection-details-apitoken-is-write-only-omit-it-or-send-an-empty-string-to-keep-the-stored-token-set-clearapitokentrue-to-clear-it'
     - depth: 2
-      title: Delete a node. Inbounds bound to it are not auto-migrated.
-      url: '#delete-a-node-inbounds-bound-to-it-are-not-auto-migrated'
+      title: Delete a node. Inbounds bound to it are not auto-migrated. A hub node is
+        left first and its inbounds removed here; clients stay.
+      url: '#delete-a-node-inbounds-bound-to-it-are-not-auto-migrated-a-hub-node-is-left-first-and-its-inbounds-removed-here-clients-stay'
     - depth: 2
       title: Pause or resume traffic sync with this node.
       url: '#pause-or-resume-traffic-sync-with-this-node'
@@ -152,6 +167,16 @@ _openapi:
           node-assigned inbound gets paths that exist on the node, not the
           central panel.
         id: fetch-a-nodes-own-web-tls-certificatekey-file-paths-proxied-to-the-node-used-by-the-inbound-forms-set-cert-from-panel-so-a-node-assigned-inbound-gets-paths-that-exist-on-the-node-not-the-central-panel
+      - content: Test a connection code and list the hub inbounds it offers. Nothing is
+          saved.
+        id: test-a-connection-code-and-list-the-hub-inbounds-it-offers-nothing-is-saved
+      - content: Add the hub named by a connection code as a node.
+        id: add-the-hub-named-by-a-connection-code-as-a-node
+      - content: Clients of this panel the hub would not take because the name is in use
+          there.
+        id: clients-of-this-panel-the-hub-would-not-take-because-the-name-is-in-use-there
+      - content: Ask the hub to decide the refused clients again.
+        id: ask-the-hub-to-decide-the-refused-clients-again
       - content: Register a new remote node. Provide its URL, write-only apiToken, and
           optional remark / allowPrivateAddress flag. Responses expose
           hasApiToken only.
@@ -160,8 +185,9 @@ _openapi:
           or send an empty string to keep the stored token; set
           clearApiToken=true to clear it.'
         id: replace-a-nodes-connection-details-apitoken-is-write-only-omit-it-or-send-an-empty-string-to-keep-the-stored-token-set-clearapitokentrue-to-clear-it
-      - content: Delete a node. Inbounds bound to it are not auto-migrated.
-        id: delete-a-node-inbounds-bound-to-it-are-not-auto-migrated
+      - content: Delete a node. Inbounds bound to it are not auto-migrated. A hub node
+          is left first and its inbounds removed here; clients stay.
+        id: delete-a-node-inbounds-bound-to-it-are-not-auto-migrated-a-hub-node-is-left-first-and-its-inbounds-removed-here-clients-stay
       - content: Pause or resume traffic sync with this node.
         id: pause-or-resume-traffic-sync-with-this-node
       - content: Probe a node without saving it. Uses the body as connection details and
@@ -240,7 +266,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/nodes/list","method":"get"},{"path":"/panel/api/nodes/overview","method":"get"},{"path":"/panel/api/nodes/mtls/ca","method":"post"},{"path":"/panel/api/nodes/mtls/trustCA","method":"post"},{"path":"/panel/api/nodes/mtls/reloadClient","method":"post"},{"path":"/panel/api/nodes/get/{id}","method":"get"},{"path":"/panel/api/nodes/webCert/{id}","method":"get"},{"path":"/panel/api/nodes/add","method":"post"},{"path":"/panel/api/nodes/update/{id}","method":"post"},{"path":"/panel/api/nodes/del/{id}","method":"post"},{"path":"/panel/api/nodes/setEnable/{id}","method":"post"},{"path":"/panel/api/nodes/test","method":"post"},{"path":"/panel/api/nodes/certFingerprint","method":"post"},{"path":"/panel/api/nodes/inbounds","method":"post"},{"path":"/panel/api/nodes/probe/{id}","method":"post"},{"path":"/panel/api/nodes/restartXray/{id}","method":"post"},{"path":"/panel/api/nodes/restartPanel/{id}","method":"post"},{"path":"/panel/api/nodes/updatePanel","method":"post"},{"path":"/panel/api/nodes/routing","method":"get"},{"path":"/panel/api/nodes/routing","method":"post"},{"path":"/panel/api/nodes/history/{id}/{metric}/{bucket}","method":"get"},{"path":"/panel/api/nodes/pendingDeletes/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/nodes/list","method":"get"},{"path":"/panel/api/nodes/overview","method":"get"},{"path":"/panel/api/nodes/mtls/ca","method":"post"},{"path":"/panel/api/nodes/mtls/trustCA","method":"post"},{"path":"/panel/api/nodes/mtls/reloadClient","method":"post"},{"path":"/panel/api/nodes/get/{id}","method":"get"},{"path":"/panel/api/nodes/webCert/{id}","method":"get"},{"path":"/panel/api/nodes/hub/preview","method":"post"},{"path":"/panel/api/nodes/hub/connect","method":"post"},{"path":"/panel/api/nodes/hub/refused/{id}","method":"get"},{"path":"/panel/api/nodes/hub/retry/{id}","method":"post"},{"path":"/panel/api/nodes/add","method":"post"},{"path":"/panel/api/nodes/update/{id}","method":"post"},{"path":"/panel/api/nodes/del/{id}","method":"post"},{"path":"/panel/api/nodes/setEnable/{id}","method":"post"},{"path":"/panel/api/nodes/test","method":"post"},{"path":"/panel/api/nodes/certFingerprint","method":"post"},{"path":"/panel/api/nodes/inbounds","method":"post"},{"path":"/panel/api/nodes/probe/{id}","method":"post"},{"path":"/panel/api/nodes/restartXray/{id}","method":"post"},{"path":"/panel/api/nodes/restartPanel/{id}","method":"post"},{"path":"/panel/api/nodes/updatePanel","method":"post"},{"path":"/panel/api/nodes/routing","method":"get"},{"path":"/panel/api/nodes/routing","method":"post"},{"path":"/panel/api/nodes/history/{id}/{metric}/{bucket}","method":"get"},{"path":"/panel/api/nodes/pendingDeletes/{id}","method":"post"}]} showTitle />
     </>
   );
 }

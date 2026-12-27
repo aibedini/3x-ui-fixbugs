@@ -30,6 +30,8 @@ func NewHubController(g *gin.RouterGroup) *HubController {
 	// A connected panel's own calls are answered by hubLinkGate before these.
 	g.POST("/leave", a.notALink)
 	g.POST("/join", a.notALink)
+	g.GET("/refused", a.notALink)
+	g.POST("/refused/clear", a.notALink)
 	return a
 }
 

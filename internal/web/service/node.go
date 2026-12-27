@@ -57,6 +57,9 @@ type HeartbeatPatch struct {
 	NetUp     uint64
 	NetDown   uint64
 	LastError string
+	// Hub marks a hub's answer; HubCut that it has disconnected this panel.
+	Hub    bool
+	HubCut bool
 	// XrayState and XrayError come from the remote /panel/api/server/status when the
 	// panel API is reachable. They allow distinguishing panel connectivity from
 	// Xray core health on the node.
@@ -472,6 +475,13 @@ func (s *NodeService) UpdateFromRequest(id int, req *NodeMutationRequest) error 
 		return err
 	}
 	in := req.toNode()
+	// A pasted code replaces the address and token of a hub node.
+	if strings.TrimSpace(req.HubCode) != "" {
+		if _, err := applyHubCode(in, req.HubCode); err != nil {
+			return err
+		}
+		req.ApiToken, req.ClearApiToken = &in.ApiToken, false
+	}
 	if err := s.normalize(in); err != nil {
 		return err
 	}
@@ -494,6 +504,10 @@ func (s *NodeService) UpdateFromRequest(id int, req *NodeMutationRequest) error 
 			return err
 		}
 	}
+	// The switch of a hub node tells the hub; a form save must not move it.
+	if existing.Hub {
+		in.Enable = existing.Enable
+	}
 	if apiToken == "" && in.Enable && in.TlsVerifyMode != "mtls" {
 		return common.NewError("apiToken is required unless mtls is enabled")
 	}
@@ -511,6 +525,12 @@ func (s *NodeService) UpdateFromRequest(id int, req *NodeMutationRequest) error 
 		"inbound_sync_mode":     in.InboundSyncMode,
 		"inbound_tags":          string(inboundTagsJSON),
 		"outbound_tag":          in.OutboundTag,
+	}
+	if req.AttachAllClients != nil {
+		updates["attach_all_clients"] = *req.AttachAllClients
+	}
+	if strings.TrimSpace(req.HubCode) != "" {
+		updates["hub"], updates["hub_cut"], updates["hub_epoch"] = true, false, 0
 	}
 	nothingToPush, err := s.saveNodeUpdate(db, id, in, updates)
 	if err != nil {
@@ -939,7 +959,21 @@ func nodeEgressChanged(existing, next *model.Node) bool {
 	return wasActive != nowActive || (nowActive && existing.OutboundTag != next.OutboundTag)
 }
 
+// SetEnable switches a node; for a hub node it leaves or rejoins the hub first.
 func (s *NodeService) SetEnable(id int, enable bool) error {
+	n, err := s.GetById(id)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return err
+	}
+	if err == nil && n.Hub && n.Enable != enable {
+		if err := s.setHubEnable(n, enable); err != nil {
+			return err
+		}
+	}
+	return s.setNodeEnableLocal(id, enable)
+}
+
+func (s *NodeService) setNodeEnableLocal(id int, enable bool) error {
 	var changed bool
 	if err := runSerializedTx(func(tx *gorm.DB) error {
 		if err := inboundmove.GuardNodeMutation(tx, id); err != nil {
@@ -1312,6 +1346,10 @@ func (s *NodeService) updateHeartbeat(ctx context.Context, id int, sampled *mode
 		"xray_state":          p.XrayState,
 		"xray_error":          p.XrayError,
 	}
+	updates["hub_cut"] = p.HubCut
+	if p.Hub {
+		updates["hub"] = true
+	}
 	// Only learn the GUID; never clear a known one if an old build reports none.
 	if p.Guid != "" {
 		updates["guid"] = p.Guid
@@ -1415,6 +1453,10 @@ func (s *NodeService) updateHeartbeat(ctx context.Context, id int, sampled *mode
 	}
 	if p.Guid != "" {
 		s.warnOnDuplicateGuid(id, p.Guid)
+	}
+	// Subscriptions leave out the inbounds of a hub that has cut this panel off.
+	if sampled != nil && old.HubCut != p.HubCut {
+		InvalidateSubData()
 	}
 	peerChanged := p.Guid != "" && (old.Guid != p.Guid || (p.UptimeSecs > 0 && p.UptimeSecs < old.UptimeSecs))
 	if p.Status != "online" || peerChanged {
@@ -1849,6 +1891,9 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string,
 				(caps != "" && !slices.Contains(strings.Split(caps, ","), wirecodec.CapProtobuf))
 		}
 		patch.LastError = fmt.Sprintf("HTTP %d from remote panel", resp.StatusCode)
+		if resp.StatusCode == http.StatusForbidden && hubRefusalCode(resp) == wirecodec.HubDisconnectedCode {
+			patch.Hub, patch.HubCut, patch.LastError = true, true, "disconnected by the hub"
+		}
 		return patch, errors.New(patch.LastError)
 	}
 
@@ -1995,7 +2040,30 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string,
 	patch.capsHeader = resp.Header.Get(wirecodec.CapsHeader)
 	patch.configLimitHeader = resp.Header.Get(wirecodec.ConfigLimitHeader)
 	patch.capsObserved = true
+	patch.Hub = slices.Contains(strings.Split(patch.capsHeader, ","), wirecodec.CapHubLink)
 	return patch, nil
+}
+
+// hubRefusalCode reads the code of a refusal, in either envelope form.
+func hubRefusalCode(resp *http.Response) string {
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxProbeBodyBytes))
+	if err != nil {
+		return ""
+	}
+	if wirecodec.IsProtobufMediaType(resp.Header.Get("Content-Type")) {
+		envelope, err := nodepb.UnmarshalEnvelopeBounded(raw, nodepb.DefaultEnvelopeLimits)
+		if err != nil {
+			return ""
+		}
+		return envelope.Code
+	}
+	var envelope struct {
+		Code string `json:"code"`
+	}
+	if json.Unmarshal(raw, &envelope) != nil {
+		return ""
+	}
+	return envelope.Code
 }
 
 type ProbeResultUI struct {

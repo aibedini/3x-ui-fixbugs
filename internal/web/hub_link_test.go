@@ -15,6 +15,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/wirecodec"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service/panel"
 )
@@ -369,5 +370,71 @@ func TestHubLinkTokenIsBoundAndHiddenAndOrdinaryTokensAreUnchanged(t *testing.T)
 	caps := master.ok(t, http.MethodGet, "panel/api/inbounds/list", "", "").header.Get(wirecodec.CapsHeader)
 	if caps != wirecodec.NodeCaps {
 		t.Fatalf("plain token caps = %q", caps)
+	}
+}
+
+func (p *hubPeer) remote(t *testing.T) *runtime.Remote {
+	t.Helper()
+	u, err := url.Parse(p.f.node.srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, _ := strconv.Atoi(u.Port())
+	return runtime.NewRemote(&model.Node{
+		Id: 1, Name: "hub", Scheme: "http", Address: u.Hostname(), Port: port,
+		BasePath: "/", ApiToken: p.token, Enable: true, AllowPrivateAddress: true, Hub: true,
+	}, nil)
+}
+
+func TestHubNodeContract(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		stripProtobuf bool
+	}{{name: "protobuf"}, {name: "legacy_json", stripProtobuf: true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newHubFixture(t)
+			f.node.stripProtobuf.Store(tc.stripProtobuf)
+			rt := f.connect(t, "z1").remote(t)
+			ctx := context.Background()
+
+			refusedClient := &model.Inbound{
+				Id: 9, Tag: "hub-in", Remark: "shared", Enable: true, Port: f.inbound.Port, Protocol: model.VLESS,
+				Settings:       `{"decryption":"none","clients":[` + hubClient("local-1", uuidA) + `,` + hubClient("a-1", uuidB) + `]}`,
+				StreamSettings: `{"network":"tcp","security":"none"}`, Sniffing: `{}`,
+			}
+			if err := rt.UpdateInbound(ctx, refusedClient, refusedClient); err != nil {
+				t.Fatalf("push: %v", err)
+			}
+			snap, err := rt.FetchTrafficSnapshot(ctx)
+			if err != nil {
+				t.Fatalf("snapshot: %v", err)
+			}
+			if snap.HubEpoch != 1 || len(snap.HubRefused) != 1 || snap.HubRefused[0].Email != "local-1" {
+				t.Fatalf("epoch %d refused %+v", snap.HubEpoch, snap.HubRefused)
+			}
+			if snap.HubRefused[0].Credential != service.HubCredentialDigest(model.VLESS, model.Client{ID: uuidA}) {
+				t.Fatalf("refused digest %q does not match the sent credential", snap.HubRefused[0].Credential)
+			}
+			if err := rt.HubClearRefused(ctx, []string{"local-1"}); err != nil {
+				t.Fatalf("clear: %v", err)
+			}
+			if rows, err := rt.HubRefused(ctx); err != nil || len(rows) != 0 {
+				t.Fatalf("refused after clear = %+v, %v", rows, err)
+			}
+			if err := rt.HubLeave(ctx); err != nil {
+				t.Fatalf("leave: %v", err)
+			}
+			_, all := f.stored(t)
+			wantEmails(t, "after leave", all, "local-1")
+			if _, err := rt.ListInboundOptions(ctx); !runtime.IsHubDisconnected(err) {
+				t.Fatalf("after leave: %v", err)
+			}
+			if err := rt.HubLeave(ctx); err != nil {
+				t.Fatalf("leaving twice: %v", err)
+			}
+			if err := rt.HubJoin(ctx); err != nil {
+				t.Fatalf("join: %v", err)
+			}
+		})
 	}
 }

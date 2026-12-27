@@ -44,6 +44,11 @@ func (a *NodeController) initRouter(g *gin.RouterGroup) {
 	g.POST("/del/:id", a.del)
 	g.POST("/setEnable/:id", a.setEnable)
 
+	g.POST("/hub/preview", a.hubPreview)
+	g.POST("/hub/connect", a.hubConnect)
+	g.GET("/hub/refused/:id", a.hubRefused)
+	g.POST("/hub/retry/:id", a.hubRetry)
+
 	g.POST("/test", a.test)
 	g.POST("/certFingerprint", a.certFingerprint)
 	g.POST("/inbounds", a.inbounds)
@@ -232,7 +237,18 @@ func (a *NodeController) del(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "get"), err)
 		return
 	}
-	if err := a.nodeService.Delete(id); err != nil {
+	n, err := a.nodeService.GetById(id)
+	if err == nil && n.Hub {
+		err = a.nodeService.DeleteHubNode(id, c.Query("force") == "true")
+		notifyClientsChanged()
+		if errors.Is(err, service.ErrHubUnreachable) {
+			jsonMsgObj(c, I18nWeb(c, "pages.nodes.toasts.delete"), gin.H{"hubUnreachable": true}, err)
+			return
+		}
+	} else {
+		err = a.nodeService.Delete(id)
+	}
+	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.nodes.toasts.delete"), err)
 		return
 	}

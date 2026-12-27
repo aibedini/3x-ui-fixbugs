@@ -819,6 +819,10 @@ var remoteMethodsOutsideContract = map[string]string{
 	"MatchesDeliveryEnrollment":   "local enrollment and database generation verification",
 	"UpdatePanel":                 "replaces the node binary; node-sync is denied it on purpose (#6201)",
 	"UpdatePanelWithChannel":      "replaces the node binary; node-sync is denied it on purpose (#6201)",
+	"HubLeave":                    "needs a connection code token; covered by TestHubNodeContract",
+	"HubJoin":                     "needs a connection code token; covered by TestHubNodeContract",
+	"HubRefused":                  "needs a connection code token; covered by TestHubNodeContract",
+	"HubClearRefused":             "needs a connection code token; covered by TestHubNodeContract",
 }
 
 // A Remote method with no cell is how activeInbounds and bulkResetTraffic
