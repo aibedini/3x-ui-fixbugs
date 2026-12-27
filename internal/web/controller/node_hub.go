@@ -24,7 +24,7 @@ func (a *NodeController) hubPreview(c *gin.Context) {
 		return
 	}
 	preview, err := a.nodeService.PreviewHub(c.Request.Context(), req)
-	jsonMsgObj(c, I18nWeb(c, "somethingWentWrong"), preview, err)
+	jsonMsgObj(c, hubErrorTitle(c, err), preview, err)
 }
 
 func (a *NodeController) hubConnect(c *gin.Context) {
@@ -33,7 +33,7 @@ func (a *NodeController) hubConnect(c *gin.Context) {
 		return
 	}
 	view, err := a.nodeService.ConnectHub(c.Request.Context(), req)
-	jsonMsgObj(c, I18nWeb(c, "pages.nodes.toasts.add"), view, err)
+	jsonMsgObj(c, hubErrorTitle(c, err), view, err)
 }
 
 func (a *NodeController) hubRefusals(c *gin.Context) {

@@ -40,6 +40,14 @@ type hubLinkRequest struct {
 	URL  string `json:"url" form:"url"`
 }
 
+// hubErrorTitle leads an error only; the pages word their own success messages.
+func hubErrorTitle(c *gin.Context, err error) string {
+	if err == nil {
+		return ""
+	}
+	return I18nWeb(c, "somethingWentWrong")
+}
+
 func hubLinkID(c *gin.Context) (int, bool) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil || id <= 0 {
@@ -70,7 +78,7 @@ func (a *HubController) add(c *gin.Context) {
 		return
 	}
 	code, err := a.hubService.AddLink(req.Name, req.URL)
-	jsonMsgObj(c, "", code, err)
+	jsonMsgObj(c, hubErrorTitle(c, err), code, err)
 }
 
 func (a *HubController) newCode(c *gin.Context) {
@@ -84,7 +92,7 @@ func (a *HubController) newCode(c *gin.Context) {
 		return
 	}
 	code, err := a.hubService.NewCode(id, req.URL)
-	jsonMsgObj(c, "", code, err)
+	jsonMsgObj(c, hubErrorTitle(c, err), code, err)
 }
 
 func (a *HubController) rename(c *gin.Context) {
@@ -97,7 +105,8 @@ func (a *HubController) rename(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
-	jsonMsg(c, "", a.hubService.RenameLink(id, req.Name))
+	err := a.hubService.RenameLink(id, req.Name)
+	jsonMsg(c, hubErrorTitle(c, err), err)
 }
 
 func (a *HubController) disconnect(c *gin.Context) {
@@ -108,7 +117,7 @@ func (a *HubController) disconnect(c *gin.Context) {
 	// The cleanup must finish even if the browser goes away.
 	removed, needRestart, err := a.hubService.Disconnect(context.WithoutCancel(c.Request.Context()), id)
 	a.changed(needRestart)
-	jsonMsgObj(c, "", gin.H{"removed": removed}, err)
+	jsonMsgObj(c, hubErrorTitle(c, err), gin.H{"removed": removed}, err)
 }
 
 func (a *HubController) connect(c *gin.Context) {
@@ -116,7 +125,8 @@ func (a *HubController) connect(c *gin.Context) {
 	if !ok {
 		return
 	}
-	jsonMsg(c, "", a.hubService.Connect(id))
+	err := a.hubService.Connect(id)
+	jsonMsg(c, hubErrorTitle(c, err), err)
 }
 
 func (a *HubController) del(c *gin.Context) {
@@ -126,7 +136,7 @@ func (a *HubController) del(c *gin.Context) {
 	}
 	needRestart, err := a.hubService.DeleteLink(context.WithoutCancel(c.Request.Context()), id)
 	a.changed(needRestart)
-	jsonMsg(c, "", err)
+	jsonMsg(c, hubErrorTitle(c, err), err)
 }
 
 func (a *HubController) conflicts(c *gin.Context) {
