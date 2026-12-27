@@ -209,7 +209,7 @@ func migrateClientInboundIncarnationColumn() error {
 }
 
 func initModels() error {
-	if err := dropSQLiteClientInboundOwnerGuard(); err != nil {
+	if err := dropSQLiteClientInboundOwnerGuard(db); err != nil {
 		return err
 	}
 	if err := dropSnapshotRevisionTriggers(db); err != nil {

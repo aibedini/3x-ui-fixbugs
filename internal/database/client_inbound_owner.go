@@ -4,7 +4,7 @@ import "gorm.io/gorm"
 
 // SQLite can rebuild either table during AutoMigrate. Remove the cross-table
 // triggers before DDL and recreate them against the final tables.
-func dropSQLiteClientInboundOwnerGuard() error {
+func dropSQLiteClientInboundOwnerGuard(db *gorm.DB) error {
 	if db.Name() != DialectSQLite {
 		return nil
 	}

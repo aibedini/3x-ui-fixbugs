@@ -478,6 +478,13 @@ func PrepareSQLiteForMigration(dbPath string) error {
 			return fmt.Errorf("not a 3x-ui panel database: required table %q is missing", table)
 		}
 	}
+	// Clear the triggers as initModels does; InitDB recreates them after the import.
+	if err := dropSQLiteClientInboundOwnerGuard(gdb); err != nil {
+		return fmt.Errorf("drop client membership triggers: %w", err)
+	}
+	if err := dropSnapshotRevisionTriggers(gdb); err != nil {
+		return fmt.Errorf("drop snapshot revision triggers: %w", err)
+	}
 	for _, m := range migrationModels() {
 		if err := gdb.AutoMigrate(m); err != nil && !isIgnorableDuplicateColumnErr(gdb, err, m) {
 			return fmt.Errorf("upgrade panel schema for %T: %w", m, err)
