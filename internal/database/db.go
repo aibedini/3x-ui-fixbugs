@@ -109,6 +109,9 @@ func allModels() []any {
 		&model.InboundMoveParticipantAction{},
 		&model.InboundMovePeer{},
 		&model.MasterRouting{},
+		&model.HubLink{},
+		&model.HubLinkClient{},
+		&model.HubLinkConflict{},
 	}
 }
 
@@ -357,6 +360,9 @@ func initModels() error {
 		return err
 	}
 	if err := ensureClientInboundOwnerGuard(); err != nil {
+		return err
+	}
+	if err := ensureHubLinkPruneGuard(); err != nil {
 		return err
 	}
 	return migrateSnapshotRevisions(db)

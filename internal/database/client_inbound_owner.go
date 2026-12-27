@@ -12,7 +12,10 @@ func dropSQLiteClientInboundOwnerGuard() error {
 		if err := tx.Exec("DROP TRIGGER IF EXISTS client_inbounds_owner_insert").Error; err != nil {
 			return err
 		}
-		return tx.Exec("DROP TRIGGER IF EXISTS client_inbounds_owner_update").Error
+		if err := tx.Exec("DROP TRIGGER IF EXISTS client_inbounds_owner_update").Error; err != nil {
+			return err
+		}
+		return tx.Exec("DROP TRIGGER IF EXISTS " + hubLinkPruneTrigger).Error
 	})
 }
 
