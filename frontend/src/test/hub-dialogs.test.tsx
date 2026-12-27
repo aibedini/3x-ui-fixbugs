@@ -68,7 +68,9 @@ describe('connect to a hub', () => {
   it('does not send a code that is not one', () => {
     const post = vi.spyOn(HttpUtil, 'post');
     renderWithProviders(<ConnectHubModal open onClose={() => {}} />);
-    fireEvent.change(screen.getByLabelText(/Connection code/), { target: { value: 'nonsense' } });
+    fireEvent.change(screen.getByLabelText(/Connection code/), {
+      target: { value: 'nonsense' },
+    });
     expect(screen.getByText('This is not a connection code.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Test code' })).toHaveProperty('disabled', true);
     expect(post).not.toHaveBeenCalled();
@@ -77,7 +79,9 @@ describe('connect to a hub', () => {
 
 describe('refused clients', () => {
   it('renames with the suggested name, or the one typed', async () => {
-    answer({ '/panel/api/nodes/hub/refusals': [refusal, { ...refusal, nodeId: 8, email: 'eve' }] });
+    answer({
+      '/panel/api/nodes/hub/refusals': [refusal, { ...refusal, nodeId: 8, email: 'eve' }],
+    });
     const post = vi.spyOn(HttpUtil, 'post').mockResolvedValue(new Msg(true) as never);
     renderWithProviders(<HubRefusedModal node={{ id: 7, name: 'hub-1' }} onClose={() => {}} />);
 
@@ -95,5 +99,16 @@ describe('refused clients', () => {
         expect.anything(),
       ),
     );
+  });
+
+  it('asks for a new address, not a new name, when the address is taken', async () => {
+    answer({
+      '/panel/api/nodes/hub/refusals': [{ ...refusal, reason: 'address_in_use' }],
+    });
+    renderWithProviders(<HubRefusedModal node={{ id: 7, name: 'hub-1' }} onClose={() => {}} />);
+
+    expect(await screen.findByText(/Change its address/)).toBeTruthy();
+    expect(screen.queryByLabelText('New name for ali')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Rename all' })).toHaveProperty('disabled', true);
   });
 });

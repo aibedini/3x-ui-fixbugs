@@ -18,6 +18,8 @@ export default function HubRefusedModal({ node, onClose }: HubRefusedModalProps)
   const invalidate = useHubInvalidation();
   const [messageApi, contextHolder] = message.useMessage();
   const rows = useHubRefusals().filter((row) => row.nodeId === node.id);
+  // A new name does not free a tunnel address, so those clients are not renamed here.
+  const renamable = rows.filter((row) => row.reason !== 'address_in_use');
   const [edited, setEdited] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState('');
 
@@ -65,11 +67,11 @@ export default function HubRefusedModal({ node, onClose }: HubRefusedModalProps)
             <Button
               type="primary"
               loading={busy === 'all'}
-              disabled={!rows.length}
+              disabled={!renamable.length}
               onClick={() =>
                 rename(
                   'all',
-                  rows.map((row) => ({
+                  renamable.map((row) => ({
                     email: row.email,
                     newEmail: valueOf(row.email, row.suggestion),
                   })),
@@ -96,28 +98,45 @@ export default function HubRefusedModal({ node, onClose }: HubRefusedModalProps)
               <Typography.Text strong>
                 <bdi>{row.email}</bdi>
               </Typography.Text>
-              <Typography.Text type="secondary">{t(hubReasonKey(row.reason))}</Typography.Text>
-              <Flex gap={8} wrap>
-                <Input
-                  style={{ flex: '1 1 200px' }}
-                  aria-label={t('pages.nodes.hub.newName', { name: row.email })}
-                  value={valueOf(row.email, row.suggestion)}
-                  onChange={(event) =>
-                    setEdited((prev) => ({ ...prev, [row.email]: event.target.value }))
-                  }
-                />
-                <Button
-                  loading={busy === row.email}
-                  disabled={!valueOf(row.email, row.suggestion).trim()}
-                  onClick={() =>
-                    rename(row.email, [
-                      { email: row.email, newEmail: valueOf(row.email, row.suggestion) },
-                    ])
-                  }
-                >
-                  {t('pages.nodes.hub.renameAndAdd')}
-                </Button>
-              </Flex>
+              <Typography.Text type="secondary">
+                {renamable.includes(row)
+                  ? t(hubReasonKey(row.reason))
+                  : t('pages.nodes.hub.savedAddress', {
+                      client: row.email,
+                      name: node.name ?? '',
+                    })}
+              </Typography.Text>
+              {renamable.includes(row) && (
+                <Flex gap={8} wrap>
+                  <Input
+                    style={{ flex: '1 1 200px' }}
+                    aria-label={t('pages.nodes.hub.newName', {
+                      name: row.email,
+                    })}
+                    value={valueOf(row.email, row.suggestion)}
+                    onChange={(event) =>
+                      setEdited((prev) => ({
+                        ...prev,
+                        [row.email]: event.target.value,
+                      }))
+                    }
+                  />
+                  <Button
+                    loading={busy === row.email}
+                    disabled={!valueOf(row.email, row.suggestion).trim()}
+                    onClick={() =>
+                      rename(row.email, [
+                        {
+                          email: row.email,
+                          newEmail: valueOf(row.email, row.suggestion),
+                        },
+                      ])
+                    }
+                  >
+                    {t('pages.nodes.hub.renameAndAdd')}
+                  </Button>
+                </Flex>
+              )}
             </Flex>
           </List.Item>
         )}

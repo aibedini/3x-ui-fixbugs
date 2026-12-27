@@ -161,11 +161,18 @@ func (s *HubService) evict(ctx context.Context, linkID int) (int, bool, error) {
 	for _, inboundID := range slices.Sorted(maps.Keys(targets)) {
 		_, restart, err := s.edit(ctx, inboundID, &hubEdit{linkID: linkID, evict: true, remove: targets[inboundID]})
 		needRestart = needRestart || restart
+		if errors.Is(err, errHubLinkBack) {
+			return len(exclusive), needRestart, nil
+		}
 		if err != nil {
 			return 0, needRestart, err
 		}
 	}
 	err := runSerializedTx(func(tx *gorm.DB) error {
+		link, err := s.link(tx, linkID)
+		if err != nil || link.State == model.HubLinkActive {
+			return err
+		}
 		for _, row := range []any{&model.HubLinkClient{}, &model.HubLinkConflict{}} {
 			if err := tx.Where("link_id = ?", linkID).Delete(row).Error; err != nil {
 				return err

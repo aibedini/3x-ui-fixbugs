@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
@@ -95,11 +96,29 @@ func (s *NodeService) PreviewHub(ctx context.Context, req *HubNodeRequest) (*Hub
 	return preview, err
 }
 
+// plainNodesOf finds ordinary nodes here that are the same server as a hub node.
+func plainNodesOf(db *gorm.DB, hub *model.Node) ([]model.Node, error) {
+	var twins []model.Node
+	err := db.Select("id", "name", "enable").Where("hub = ? AND id <> ?", false, hub.Id).
+		Where("(LOWER(address) = ? AND port = ?) OR (guid <> '' AND guid = ?)", strings.ToLower(hub.Address), hub.Port, hub.Guid).
+		Find(&twins).Error
+	return twins, err
+}
+
 // ConnectHub adds the hub named by a connection code as a node.
 func (s *NodeService) ConnectHub(ctx context.Context, req *HubNodeRequest) (*NodeView, error) {
 	n, preview, err := s.testHubCode(ctx, req)
 	if err != nil {
 		return nil, err
+	}
+	twins, err := plainNodesOf(database.GetDB(), n)
+	if err != nil {
+		return nil, err
+	}
+	for _, twin := range twins {
+		if twin.Enable {
+			return nil, common.NewErrorf("this server is already the node %q here; switch that node off first, or both would manage the same clients", twin.Name)
+		}
 	}
 	n.AttachAllClients = req.AttachAllClients
 	n.InboundSyncMode = "all"

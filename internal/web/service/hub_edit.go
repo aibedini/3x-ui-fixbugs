@@ -15,6 +15,9 @@ import (
 // ErrHubLinkInactive refuses a write from a link that is no longer connected.
 var ErrHubLinkInactive = errors.New("this panel is disconnected from the hub")
 
+// errHubLinkBack stops a cleanup overtaken by a reconnect, whose push now decides.
+var errHubLinkBack = errors.New("the panel is connected again")
+
 // hubEdit is one link's change to one inbound; every other client stays as stored.
 type hubEdit struct {
 	linkID int
@@ -92,6 +95,9 @@ func (e *hubEdit) apply(tx *gorm.DB, stored *model.Inbound) (string, map[string]
 	if !e.evict && link.State != model.HubLinkActive {
 		return "", nil, ErrHubLinkInactive
 	}
+	if e.evict && link.State == model.HubLinkActive {
+		return "", nil, errHubLinkBack
+	}
 	owners, err := loadHubNameOwners(tx, e.linkID, stored.Id)
 	if err != nil {
 		return "", nil, err
@@ -132,7 +138,6 @@ func (e *hubEdit) apply(tx *gorm.DB, stored *model.Inbound) (string, map[string]
 			out = append(out, next)
 			e.claim = append(e.claim, key)
 		case listed:
-			keep(entry, email)
 			client, err := hubEntryClient(next)
 			if err != nil {
 				return "", nil, err
@@ -141,10 +146,17 @@ func (e *hubEdit) apply(tx *gorm.DB, stored *model.Inbound) (string, map[string]
 			if err != nil {
 				return "", nil, err
 			}
-			if owners.theirs[key] && hubSameCredential(stored.Protocol, client, current) {
+			same := hubSameCredential(stored.Protocol, client, current)
+			if same {
 				e.claim = append(e.claim, key)
 			} else {
 				e.refuse(client, owners.refusal(key))
+			}
+			// The hub's own copy of the same client becomes the link's.
+			if same && !owners.theirs[key] {
+				out = append(out, next)
+			} else {
+				keep(entry, email)
 			}
 		case (e.evict || owners.mine[key]) && (e.remove[key] || e.roster && owners.mineHere[key]):
 			// Another link on this inbound keeps the shared client alive.
@@ -228,10 +240,10 @@ func (e *hubEdit) accepts(tx *gorm.DB, protocol model.Protocol, client model.Cli
 	if err != nil {
 		return false, err
 	}
-	if owners.theirs[key] {
-		return hubSameCredential(protocol, client, *record.ToClient()), nil
+	if owners.mine[key] && !owners.theirs[key] {
+		return true, nil
 	}
-	return owners.mine[key], nil
+	return hubSameCredential(protocol, client, *record.ToClient()), nil
 }
 
 // record writes the claims and refusals in the transaction that changed membership.

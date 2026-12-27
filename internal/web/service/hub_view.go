@@ -43,7 +43,8 @@ func (v *HubView) Inbound(in *model.Inbound) (*model.Inbound, error) {
 	fields, ok := settingsObject(in.Settings)
 	if !ok {
 		out.Settings = "{}"
-	} else if entries, ok := fields["clients"].([]any); ok {
+	} else {
+		entries, _ := fields["clients"].([]any)
 		own := v.byInbound[in.Id]
 		kept := []any{}
 		for _, entry := range entries {
@@ -51,7 +52,13 @@ func (v *HubView) Inbound(in *model.Inbound) (*model.Inbound, error) {
 				kept = append(kept, entry)
 			}
 		}
-		fields["clients"] = kept
+		// Proxy accounts belong to the hub and no link has a claim on them.
+		if _, ok := fields["accounts"]; ok {
+			fields["accounts"] = []any{}
+		}
+		if _, ok := fields["clients"]; ok {
+			fields["clients"] = kept
+		}
 		settings, err := encodeSettings(fields)
 		if err != nil {
 			return nil, err

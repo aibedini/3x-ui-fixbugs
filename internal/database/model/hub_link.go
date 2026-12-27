@@ -14,11 +14,10 @@ type HubLink struct {
 	TokenId int    `json:"-" gorm:"index"`
 	State   string `json:"state" gorm:"not null" example:"active"`
 	// Epoch rises on every reactivation, telling the linked panel to push its roster again.
-	Epoch        int    `json:"epoch" gorm:"not null" example:"1"`
-	PanelGuid    string `json:"-"`
-	PanelVersion string `json:"panelVersion" example:"v3.0.0"`
-	LastSeenAt   int64  `json:"lastSeenAt" example:"1767225600000"`
-	CreatedAt    int64  `json:"createdAt" gorm:"autoCreateTime:milli" example:"1767225600000"`
+	Epoch      int    `json:"epoch" gorm:"not null" example:"1"`
+	PanelGuid  string `json:"-"`
+	LastSeenAt int64  `json:"lastSeenAt" example:"1767225600000"`
+	CreatedAt  int64  `json:"createdAt" gorm:"autoCreateTime:milli" example:"1767225600000"`
 }
 
 // HubLinkClient records that a link put this client on this inbound.

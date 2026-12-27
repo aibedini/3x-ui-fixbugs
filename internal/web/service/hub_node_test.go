@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -247,5 +248,72 @@ func TestHubRenameKeepsSubscriptionQuotaTrafficAndHistory(t *testing.T) {
 	}
 	if !hubNodeRow(t).ConfigDirty {
 		t.Fatal("rename queued no push to the hub")
+	}
+}
+
+func TestHubAttachAllSkipsClientsKnownOnlyFromAnOrdinaryNodeOfTheHub(t *testing.T) {
+	setupHubNode(t)
+	db := database.GetDB()
+	nodeID := 2
+	for _, row := range []any{
+		&model.Node{Id: nodeID, Name: "old", Scheme: "http", Address: "127.0.0.1", Port: 2053, BasePath: "/", ApiToken: "t"},
+		&model.Inbound{Id: 20, NodeID: &nodeID, Tag: "old-in", Port: 24001, Protocol: model.VLESS, Settings: `{"clients":[]}`},
+		&model.Inbound{Id: 21, Tag: "local-in", Port: 24002, Protocol: model.VLESS, Settings: `{"clients":[]}`},
+		&model.ClientRecord{Id: 50, Email: "foreign", UUID: "50505050-5050-4050-8050-505050505050", Enable: true},
+		&model.ClientRecord{Id: 51, Email: "mine", UUID: "51515151-5151-4151-8151-515151515151", Enable: true},
+		&model.ClientInbound{ClientId: 50, InboundId: 20},
+		&model.ClientInbound{ClientId: 51, InboundId: 20},
+		&model.ClientInbound{ClientId: 51, InboundId: 21},
+	} {
+		if err := db.Create(row).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	hubAttachAll(t)
+	if got := hubAttached(t); !slices.Equal(got, []string{"alice", "mine"}) {
+		t.Fatalf("attached = %v, want alice and mine", got)
+	}
+	twins, err := plainNodesOf(db, &model.Node{Address: "127.0.0.1", Port: 2053})
+	if err != nil || len(twins) != 1 || twins[0].Name != "old" {
+		t.Fatalf("ordinary nodes of the hub = %+v, %v", twins, err)
+	}
+}
+
+func TestHubCleanupStopsWhenThePanelIsBack(t *testing.T) {
+	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
+	inbound, _, err := (&InboundService{}).AddInbound(&model.Inbound{
+		UserId: 1, Tag: "hub-in", Enable: true, Port: 24001, Protocol: model.VLESS,
+		Settings: `{"decryption":"none","clients":[]}`, StreamSettings: `{"network":"tcp"}`, Sniffing: `{}`,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	hub := &HubService{}
+	code, err := hub.AddLink("z1", "http://hub.example.com:2053")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, _, err := hub.ReplaceRoster(ctx, code.Id, inbound.Id, `{"clients":[{"id":"`+hubTestUUID+`","email":"alice","enable":true}]}`); err != nil {
+		t.Fatal(err)
+	}
+	// The state a reconnect leaves while the cleanup of the cut is still running.
+	if _, _, err := hub.evict(ctx, code.Id); err != nil {
+		t.Fatalf("overtaken cleanup: %v", err)
+	}
+	if view, err := hub.View(code.Id); err != nil || !view.Has("alice") {
+		t.Fatalf("the overtaken cleanup removed a client of a connected panel: %v", err)
+	}
+}
+
+func TestHubViewHidesProxyAccounts(t *testing.T) {
+	view := &HubView{}
+	got, err := view.Inbound(&model.Inbound{Protocol: model.Mixed, Settings: `{"auth":"password","accounts":[{"user":"u","pass":"p"}]}`})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields, _ := settingsObject(got.Settings)
+	if accounts, ok := fields["accounts"].([]any); !ok || len(accounts) != 0 || fields["clients"] != nil {
+		t.Fatalf("settings shown to a link = %s", got.Settings)
 	}
 }

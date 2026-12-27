@@ -139,6 +139,14 @@ func AttachAllToHub(ctx context.Context, nodeID int) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	twins, err := plainNodesOf(db, &node)
+	if err != nil {
+		return false, err
+	}
+	twinIDs := make([]int, len(twins))
+	for i := range twins {
+		twinIDs[i] = twins[i].Id
+	}
 	var needRestart bool
 	var errs []error
 	for _, inbound := range inbounds {
@@ -146,6 +154,11 @@ func AttachAllToHub(ctx context.Context, nodeID int) (bool, error) {
 		if err := db.Where("sync_orphaned_at = 0 AND email <> '' AND COALESCE(replica_owner_guid, '') IN ?", []string{"", guid}).
 			Where("NOT EXISTS (SELECT 1 FROM client_inbounds WHERE client_inbounds.client_id = clients.id AND client_inbounds.inbound_id = ?)", inbound.Id).
 			Where("NOT EXISTS (SELECT 1 FROM node_hub_refusals WHERE node_hub_refusals.node_id = ? AND node_hub_refusals.client_id = clients.id)", nodeID).
+			// Known only through an ordinary node of the same server: it may be another panel's client.
+			Where(`(NOT EXISTS (SELECT 1 FROM client_inbounds AS twin JOIN inbounds ON inbounds.id = twin.inbound_id
+					WHERE twin.client_id = clients.id AND inbounds.node_id IN ?)
+				OR EXISTS (SELECT 1 FROM client_inbounds AS own JOIN inbounds ON inbounds.id = own.inbound_id
+					WHERE own.client_id = clients.id AND (inbounds.node_id IS NULL OR inbounds.node_id NOT IN ?)))`, twinIDs, twinIDs).
 			Order("id").Find(&missing).Error; err != nil {
 			return needRestart, err
 		}

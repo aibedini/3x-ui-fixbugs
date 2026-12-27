@@ -280,6 +280,22 @@ func TestHubRefusesTakenNamesAndSharesEqualCredentials(t *testing.T) {
 	wantEmails(t, "client records", records, "local-1")
 }
 
+// A client an ordinary node connection left on the hub becomes the link's.
+func TestHubTakesOverItsOwnCopyOfALinksClient(t *testing.T) {
+	f := newHubFixture(t)
+	z1 := f.connect(t, "z1")
+	z1.push(t, f.inbound.Port, "shared", hubClient("local-1", uuidLocal))
+	z1.sees(t, "local-1")
+	if conflicts, err := f.hub.Conflicts(z1.id); err != nil || len(conflicts) != 0 {
+		t.Fatalf("conflicts = %+v, %v", conflicts, err)
+	}
+	if _, _, err := f.hub.Disconnect(context.Background(), z1.id); err != nil {
+		t.Fatal(err)
+	}
+	_, all := f.stored(t)
+	wantEmails(t, "after disconnect", all)
+}
+
 func TestHubDisconnectReconnectAndLeave(t *testing.T) {
 	f := newHubFixture(t)
 	z1 := f.connect(t, "z1")
