@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
+	"github.com/mhsanaei/3x-ui/v3/internal/web/websocket"
 
 	"github.com/gin-gonic/gin"
 )
@@ -35,14 +36,19 @@ func (a *NodeController) hubConnect(c *gin.Context) {
 	jsonMsgObj(c, I18nWeb(c, "pages.nodes.toasts.add"), view, err)
 }
 
-func (a *NodeController) hubRefused(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		jsonMsg(c, I18nWeb(c, "get"), err)
+func (a *NodeController) hubRefusals(c *gin.Context) {
+	rows, err := a.nodeService.HubRefusals()
+	jsonObj(c, rows, err)
+}
+
+func (a *NodeController) hubRename(c *gin.Context) {
+	req := &service.HubRename{}
+	if err := c.ShouldBindJSON(req); err != nil {
+		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
-	rows, err := a.nodeService.HubRefused(c.Request.Context(), id)
-	jsonObj(c, rows, err)
+	needRestart, failed, err := a.nodeService.RenameHubRefused(req)
+	a.hubReattached(c, needRestart, failed, err)
 }
 
 func (a *NodeController) hubRetry(c *gin.Context) {
@@ -51,5 +57,15 @@ func (a *NodeController) hubRetry(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "get"), err)
 		return
 	}
-	jsonMsg(c, I18nWeb(c, "pages.nodes.toasts.update"), a.nodeService.RetryHubRefused(c.Request.Context(), id))
+	needRestart, err := a.nodeService.RetryHubRefused(id)
+	a.hubReattached(c, needRestart, nil, err)
+}
+
+func (a *NodeController) hubReattached(c *gin.Context, needRestart bool, failed []string, err error) {
+	if needRestart {
+		(&service.XrayService{}).SetToNeedRestart()
+	}
+	websocket.BroadcastInvalidate(websocket.MessageTypeInbounds)
+	notifyClientsChanged()
+	jsonMsgObj(c, I18nWeb(c, "pages.nodes.toasts.update"), failed, err)
 }

@@ -409,11 +409,24 @@ func TestHubNodeContract(t *testing.T) {
 			if err != nil {
 				t.Fatalf("snapshot: %v", err)
 			}
-			if snap.HubEpoch != 1 || len(snap.HubRefused) != 1 || snap.HubRefused[0].Email != "local-1" {
+			if snap.HubEpoch != 1 || len(snap.HubRefused) != 1 || snap.HubRefused[0].Email != "local-1" ||
+				snap.HubRefused[0].Reason != model.HubNameUsedOnHub || snap.HubLinkName != "z1" {
 				t.Fatalf("epoch %d refused %+v", snap.HubEpoch, snap.HubRefused)
 			}
-			if snap.HubRefused[0].Credential != service.HubCredentialDigest(model.VLESS, model.Client{ID: uuidA}) {
-				t.Fatalf("refused digest %q does not match the sent credential", snap.HubRefused[0].Credential)
+			var told []string
+			previous := runtime.OnHubRefusal
+			runtime.OnHubRefusal = func(_ int, email, reason string) { told = append(told, email+" "+reason) }
+			defer func() { runtime.OnHubRefusal = previous }()
+			// One client at a time, the refusal comes back in the answer itself.
+			if result, err := rt.AddClient(ctx, refusedClient, model.Client{Email: "local-1", ID: uuidA, Enable: true}); err != nil || result.DownstreamPending {
+				t.Fatalf("refused add = %+v, %v", result, err)
+			}
+			if _, err := rt.UpdateUser(ctx, refusedClient, "a-1", model.Client{Email: "local-1", ID: uuidB, Enable: true}); err != nil {
+				t.Fatalf("refused update = %v", err)
+			}
+			want := []string{"local-1 " + model.HubNameUsedOnHub, "local-1 " + model.HubNameUsedOnHub}
+			if !slices.Equal(told, want) {
+				t.Fatalf("told = %v, want %v", told, want)
 			}
 			if err := rt.HubClearRefused(ctx, []string{"local-1"}); err != nil {
 				t.Fatalf("clear: %v", err)

@@ -1242,9 +1242,8 @@ export const EXAMPLES: Record<string, unknown> = {
     "name": "office-panel"
   },
   "HubLinkConflict": {
-    "credential": "9f86d081884c7d65",
     "email": "alice",
-    "protocol": "vless",
+    "reason": "name_used_by_panel",
     "seenAt": 1767225600000
   },
   "HubLinkView": {
@@ -1272,6 +1271,14 @@ export const EXAMPLES: Record<string, unknown> = {
       }
     ],
     "url": "https://hub.example.com:2053/"
+  },
+  "HubRefusal": {
+    "email": "alice",
+    "nodeId": 1,
+    "nodeName": "hub-1",
+    "reason": "name_used_by_panel",
+    "seenAt": 1767225600000,
+    "suggestion": "alice-office"
   },
   "HwidSlotStatus": {
     "active": true,

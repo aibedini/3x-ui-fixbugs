@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/common"
@@ -198,46 +197,4 @@ func (s *NodeService) DeleteHubNode(id int, force bool) error {
 		}
 	}
 	return s.Delete(id)
-}
-
-// HubRefused lists this panel's clients the hub would not take.
-func (s *NodeService) HubRefused(ctx context.Context, id int) ([]model.HubLinkConflict, error) {
-	n, err := s.GetById(id)
-	if err != nil || !n.Hub {
-		return []model.HubLinkConflict{}, err
-	}
-	rows := []model.HubLinkConflict{}
-	err = s.withHubRemote(ctx, n, func(ctx context.Context, rt *runtime.Remote) error {
-		found, err := rt.HubRefused(ctx)
-		rows = append(rows, found...)
-		return err
-	})
-	return rows, err
-}
-
-// RetryHubRefused makes the hub decide the refused clients again.
-func (s *NodeService) RetryHubRefused(ctx context.Context, id int) error {
-	n, err := s.GetById(id)
-	if err != nil || !n.Hub {
-		return err
-	}
-	err = s.withHubRemote(ctx, n, func(ctx context.Context, rt *runtime.Remote) error {
-		rows, err := rt.HubRefused(ctx)
-		if err != nil || len(rows) == 0 {
-			return err
-		}
-		emails := make([]string, len(rows))
-		for i := range rows {
-			emails[i] = rows[i].Email
-		}
-		return rt.HubClearRefused(ctx, emails)
-	})
-	if err != nil {
-		return err
-	}
-	if err := database.GetDB().Transaction(func(tx *gorm.DB) error { return markNodeForFullPushTx(tx, id) }); err != nil {
-		return err
-	}
-	forgetPushedInbounds(database.GetDB(), id)
-	return nil
 }

@@ -4499,19 +4499,14 @@
         "type": "object"
       },
       "HubLinkConflict": {
-        "description": "HubLinkConflict is a client the hub refused because its name belongs to someone else.",
+        "description": "HubLinkConflict is a client the hub refused from a link.",
         "properties": {
-          "credential": {
-            "example": "9f86d081884c7d65",
-            "type": "string"
-          },
           "email": {
             "example": "alice",
             "type": "string"
           },
-          "protocol": {
-            "description": "Protocol and Credential (a digest) let the sender tell a changed client apart.",
-            "example": "vless",
+          "reason": {
+            "example": "name_used_by_panel",
             "type": "string"
           },
           "seenAt": {
@@ -4521,9 +4516,8 @@
           }
         },
         "required": [
-          "credential",
           "email",
-          "protocol",
+          "reason",
           "seenAt"
         ],
         "type": "object"
@@ -4611,6 +4605,46 @@
           "host",
           "inbounds",
           "url"
+        ],
+        "type": "object"
+      },
+      "HubRefusal": {
+        "description": "HubRefusal is one of this panel's clients a hub would not take.",
+        "properties": {
+          "email": {
+            "example": "alice",
+            "type": "string"
+          },
+          "nodeId": {
+            "example": 1,
+            "type": "integer"
+          },
+          "nodeName": {
+            "example": "hub-1",
+            "type": "string"
+          },
+          "reason": {
+            "example": "name_used_by_panel",
+            "type": "string"
+          },
+          "seenAt": {
+            "example": 1767225600000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "suggestion": {
+            "description": "Suggestion is a name nobody on this panel has.",
+            "example": "alice-office",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "nodeId",
+          "nodeName",
+          "reason",
+          "seenAt",
+          "suggestion"
         ],
         "type": "object"
       },
@@ -19409,24 +19443,13 @@
         }
       }
     },
-    "/panel/api/nodes/hub/refused/{id}": {
+    "/panel/api/nodes/hub/refusals": {
       "get": {
         "tags": [
           "Nodes"
         ],
-        "summary": "Clients of this panel the hub would not take because the name is in use there.",
-        "operationId": "get_panel_api_nodes_hub_refused_id",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "description": "Node ID.",
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
+        "summary": "Clients of this panel a hub did not accept, with the reason and a free new name for each.",
+        "operationId": "get_panel_api_nodes_hub_refusals",
         "responses": {
           "200": {
             "description": "Successful response",
@@ -19444,7 +19467,7 @@
                     "obj": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/HubLinkConflict"
+                        "$ref": "#/components/schemas/HubRefusal"
                       }
                     }
                   }
@@ -19453,12 +19476,63 @@
                   "success": true,
                   "obj": [
                     {
-                      "credential": "9f86d081884c7d65",
                       "email": "alice",
-                      "protocol": "vless",
-                      "seenAt": 1767225600000
+                      "nodeId": 1,
+                      "nodeName": "hub-1",
+                      "reason": "name_used_by_panel",
+                      "seenAt": 1767225600000,
+                      "suggestion": "alice-office"
                     }
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/hub/rename": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Rename refused clients and send them to the hub again. Returns the ones that could not be renamed.",
+        "operationId": "post_panel_api_nodes_hub_rename",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "nodeId": 1,
+                "items": [
+                  {
+                    "email": "alice",
+                    "newEmail": "alice-office"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
                 }
               }
             }
@@ -19471,7 +19545,7 @@
         "tags": [
           "Nodes"
         ],
-        "summary": "Ask the hub to decide the refused clients again.",
+        "summary": "Put the refused clients back and ask the hub to decide them again.",
         "operationId": "post_panel_api_nodes_hub_retry_id",
         "parameters": [
           {
@@ -20811,7 +20885,7 @@
         "tags": [
           "Connected panels"
         ],
-        "summary": "Names refused because this server already has them.",
+        "summary": "Names this server refused from the panel, with the reason.",
         "operationId": "get_panel_api_hub_links_id_conflicts",
         "parameters": [
           {
@@ -20850,9 +20924,8 @@
                   "success": true,
                   "obj": [
                     {
-                      "credential": "9f86d081884c7d65",
                       "email": "alice",
-                      "protocol": "vless",
+                      "reason": "name_used_by_panel",
                       "seenAt": 1767225600000
                     }
                   ]
@@ -20923,13 +20996,13 @@
         }
       }
     },
-    "/panel/api/hub/refused": {
+    "/panel/api/hub/refusals": {
       "get": {
         "tags": [
           "Connected panels"
         ],
         "summary": "Called by a connected panel with its link token: its clients this server would not take.",
-        "operationId": "get_panel_api_hub_refused",
+        "operationId": "get_panel_api_hub_refusals",
         "responses": {
           "200": {
             "description": "Successful response",
@@ -20956,9 +21029,8 @@
                   "success": true,
                   "obj": [
                     {
-                      "credential": "9f86d081884c7d65",
                       "email": "alice",
-                      "protocol": "vless",
+                      "reason": "name_used_by_panel",
                       "seenAt": 1767225600000
                     }
                   ]
@@ -20969,13 +21041,13 @@
         }
       }
     },
-    "/panel/api/hub/refused/clear": {
+    "/panel/api/hub/refusals/clear": {
       "post": {
         "tags": [
           "Connected panels"
         ],
         "summary": "Called by a connected panel with its link token: decide these names again on the next push.",
-        "operationId": "post_panel_api_hub_refused_clear",
+        "operationId": "post_panel_api_hub_refusals_clear",
         "requestBody": {
           "required": true,
           "content": {

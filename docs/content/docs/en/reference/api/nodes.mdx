@@ -48,12 +48,16 @@ _openapi:
       title: Add the hub named by a connection code as a node.
       url: '#add-the-hub-named-by-a-connection-code-as-a-node'
     - depth: 2
-      title: Clients of this panel the hub would not take because the name is in use
-        there.
-      url: '#clients-of-this-panel-the-hub-would-not-take-because-the-name-is-in-use-there'
+      title: Clients of this panel a hub did not accept, with the reason and a free
+        new name for each.
+      url: '#clients-of-this-panel-a-hub-did-not-accept-with-the-reason-and-a-free-new-name-for-each'
     - depth: 2
-      title: Ask the hub to decide the refused clients again.
-      url: '#ask-the-hub-to-decide-the-refused-clients-again'
+      title: Rename refused clients and send them to the hub again. Returns the ones
+        that could not be renamed.
+      url: '#rename-refused-clients-and-send-them-to-the-hub-again-returns-the-ones-that-could-not-be-renamed'
+    - depth: 2
+      title: Put the refused clients back and ask the hub to decide them again.
+      url: '#put-the-refused-clients-back-and-ask-the-hub-to-decide-them-again'
     - depth: 2
       title: Register a new remote node. Provide its URL, write-only apiToken, and
         optional remark / allowPrivateAddress flag. Responses expose hasApiToken
@@ -172,11 +176,14 @@ _openapi:
         id: test-a-connection-code-and-list-the-hub-inbounds-it-offers-nothing-is-saved
       - content: Add the hub named by a connection code as a node.
         id: add-the-hub-named-by-a-connection-code-as-a-node
-      - content: Clients of this panel the hub would not take because the name is in use
-          there.
-        id: clients-of-this-panel-the-hub-would-not-take-because-the-name-is-in-use-there
-      - content: Ask the hub to decide the refused clients again.
-        id: ask-the-hub-to-decide-the-refused-clients-again
+      - content: Clients of this panel a hub did not accept, with the reason and a free
+          new name for each.
+        id: clients-of-this-panel-a-hub-did-not-accept-with-the-reason-and-a-free-new-name-for-each
+      - content: Rename refused clients and send them to the hub again. Returns the ones
+          that could not be renamed.
+        id: rename-refused-clients-and-send-them-to-the-hub-again-returns-the-ones-that-could-not-be-renamed
+      - content: Put the refused clients back and ask the hub to decide them again.
+        id: put-the-refused-clients-back-and-ask-the-hub-to-decide-them-again
       - content: Register a new remote node. Provide its URL, write-only apiToken, and
           optional remark / allowPrivateAddress flag. Responses expose
           hasApiToken only.
@@ -266,7 +273,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/nodes/list","method":"get"},{"path":"/panel/api/nodes/overview","method":"get"},{"path":"/panel/api/nodes/mtls/ca","method":"post"},{"path":"/panel/api/nodes/mtls/trustCA","method":"post"},{"path":"/panel/api/nodes/mtls/reloadClient","method":"post"},{"path":"/panel/api/nodes/get/{id}","method":"get"},{"path":"/panel/api/nodes/webCert/{id}","method":"get"},{"path":"/panel/api/nodes/hub/preview","method":"post"},{"path":"/panel/api/nodes/hub/connect","method":"post"},{"path":"/panel/api/nodes/hub/refused/{id}","method":"get"},{"path":"/panel/api/nodes/hub/retry/{id}","method":"post"},{"path":"/panel/api/nodes/add","method":"post"},{"path":"/panel/api/nodes/update/{id}","method":"post"},{"path":"/panel/api/nodes/del/{id}","method":"post"},{"path":"/panel/api/nodes/setEnable/{id}","method":"post"},{"path":"/panel/api/nodes/test","method":"post"},{"path":"/panel/api/nodes/certFingerprint","method":"post"},{"path":"/panel/api/nodes/inbounds","method":"post"},{"path":"/panel/api/nodes/probe/{id}","method":"post"},{"path":"/panel/api/nodes/restartXray/{id}","method":"post"},{"path":"/panel/api/nodes/restartPanel/{id}","method":"post"},{"path":"/panel/api/nodes/updatePanel","method":"post"},{"path":"/panel/api/nodes/routing","method":"get"},{"path":"/panel/api/nodes/routing","method":"post"},{"path":"/panel/api/nodes/history/{id}/{metric}/{bucket}","method":"get"},{"path":"/panel/api/nodes/pendingDeletes/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/nodes/list","method":"get"},{"path":"/panel/api/nodes/overview","method":"get"},{"path":"/panel/api/nodes/mtls/ca","method":"post"},{"path":"/panel/api/nodes/mtls/trustCA","method":"post"},{"path":"/panel/api/nodes/mtls/reloadClient","method":"post"},{"path":"/panel/api/nodes/get/{id}","method":"get"},{"path":"/panel/api/nodes/webCert/{id}","method":"get"},{"path":"/panel/api/nodes/hub/preview","method":"post"},{"path":"/panel/api/nodes/hub/connect","method":"post"},{"path":"/panel/api/nodes/hub/refusals","method":"get"},{"path":"/panel/api/nodes/hub/rename","method":"post"},{"path":"/panel/api/nodes/hub/retry/{id}","method":"post"},{"path":"/panel/api/nodes/add","method":"post"},{"path":"/panel/api/nodes/update/{id}","method":"post"},{"path":"/panel/api/nodes/del/{id}","method":"post"},{"path":"/panel/api/nodes/setEnable/{id}","method":"post"},{"path":"/panel/api/nodes/test","method":"post"},{"path":"/panel/api/nodes/certFingerprint","method":"post"},{"path":"/panel/api/nodes/inbounds","method":"post"},{"path":"/panel/api/nodes/probe/{id}","method":"post"},{"path":"/panel/api/nodes/restartXray/{id}","method":"post"},{"path":"/panel/api/nodes/restartPanel/{id}","method":"post"},{"path":"/panel/api/nodes/updatePanel","method":"post"},{"path":"/panel/api/nodes/routing","method":"get"},{"path":"/panel/api/nodes/routing","method":"post"},{"path":"/panel/api/nodes/history/{id}/{metric}/{bucket}","method":"get"},{"path":"/panel/api/nodes/pendingDeletes/{id}","method":"post"}]} showTitle />
     </>
   );
 }

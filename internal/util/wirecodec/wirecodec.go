@@ -76,7 +76,9 @@ const (
 	// HubLinkCaps replaces NodeCaps for a link: it keeps the panel on the plain list paths.
 	HubLinkCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapScopedInboundRemark + "," + CapDepletionCutoff + "," + CapProtobuf + "," + CapHubLink
 	// HubEpochHeader carries the link's epoch; it rises each time the link is reconnected.
-	HubEpochHeader = "X-3x-Hub-Epoch"
+	HubEpochHeader    = "X-3x-Hub-Epoch"
+	HubLinkNameHeader = "X-3x-Hub-Link-Name"
+	HubNameTakenCode  = "HUB_NAME_TAKEN"
 	// HubDisconnectedCode rejects a link the hub or the panel has disconnected.
 	HubDisconnectedCode = "HUB_DISCONNECTED"
 	// HubCodeInUseCode rejects a second panel using an already bound code.

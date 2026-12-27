@@ -1004,6 +1004,8 @@ type Node struct {
 	Hub      bool `json:"hub" gorm:"column:hub;default:false"`
 	HubCut   bool `json:"hubCut" gorm:"column:hub_cut;default:false"`
 	HubEpoch int  `json:"-" gorm:"column:hub_epoch;default:0"`
+	// HubLinkName is what the hub calls this panel; it seeds rename suggestions.
+	HubLinkName string `json:"-" gorm:"column:hub_link_name"`
 	// AttachAllClients keeps every client of this panel on the hub's inbounds.
 	AttachAllClients bool `json:"attachAllClients" gorm:"column:attach_all_clients;default:false"`
 

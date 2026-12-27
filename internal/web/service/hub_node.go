@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"errors"
-	"slices"
 	"sync"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -75,17 +74,14 @@ func forgetPushedInbounds(db *gorm.DB, nodeID int) {
 
 // hubRefusedEveryClient reports that the hub's refusals explain an empty roster;
 // any other empty roster keeps the clients and is pushed again.
-func hubRefusedEveryClient(tx *gorm.DB, inboundID int, refused []model.HubLinkConflict) bool {
-	var emails []string
-	if err := tx.Table("client_inbounds AS link").Joins("JOIN clients AS client ON client.id = link.client_id").
-		Where("link.inbound_id = ?", inboundID).Pluck("client.email", &emails).Error; err != nil {
-		return false
-	}
-	names := make(map[string]bool, len(refused))
-	for _, row := range refused {
-		names[row.Email] = true
-	}
-	return !slices.ContainsFunc(emails, func(email string) bool { return !names[hubKey(email)] })
+func hubRefusedEveryClient(tx *gorm.DB, inboundID int) bool {
+	var unexplained int64
+	err := tx.Table("client_inbounds AS link").
+		Joins("JOIN inbounds AS inbound ON inbound.id = link.inbound_id").
+		Where("link.inbound_id = ?", inboundID).
+		Where("NOT EXISTS (SELECT 1 FROM node_hub_refusals AS refusal WHERE refusal.node_id = inbound.node_id AND refusal.client_id = link.client_id)").
+		Count(&unexplained).Error
+	return err == nil && unexplained == 0
 }
 
 // hubAttachProtocols are the inbound protocols that serve clients.
@@ -96,8 +92,8 @@ var hubAttachProtocols = []model.Protocol{
 
 var hubAttachRunning sync.Map
 
-// QueueHubAttach runs AttachAllToHub in the background, one run per node.
-func QueueHubAttach(nodeID int, refused []model.HubLinkConflict) {
+// QueueHubSync settles refusals, then attaches all clients, one run per node.
+func QueueHubSync(nodeID int, snap *runtime.TrafficSnapshot) {
 	if _, busy := hubAttachRunning.LoadOrStore(nodeID, true); busy {
 		return
 	}
@@ -108,8 +104,13 @@ func QueueHubAttach(nodeID int, refused []model.HubLinkConflict) {
 			return
 		}
 		defer end()
-		needRestart, err := AttachAllToHub(context.Background(), nodeID, refused)
-		if needRestart {
+		ctx := context.Background()
+		needRestart, err := (&NodeService{}).SettleHubRefusals(ctx, nodeID, snap)
+		if err != nil {
+			logger.Warning("hub: settle refused clients, node", nodeID, ":", err)
+		}
+		attachRestart, err := AttachAllToHub(ctx, nodeID)
+		if needRestart || attachRestart {
 			(&XrayService{}).SetToNeedRestart()
 		}
 		if err != nil {
@@ -119,8 +120,8 @@ func QueueHubAttach(nodeID int, refused []model.HubLinkConflict) {
 }
 
 // AttachAllToHub attaches every client of this panel that is missing from the
-// hub's inbounds, skipping those the hub refused and has not seen change since.
-func AttachAllToHub(ctx context.Context, nodeID int, refused []model.HubLinkConflict) (bool, error) {
+// hub's inbounds, skipping those the hub refused.
+func AttachAllToHub(ctx context.Context, nodeID int) (bool, error) {
 	db := database.GetDB().WithContext(ctx)
 	var node model.Node
 	if err := db.First(&node, nodeID).Error; err != nil {
@@ -138,28 +139,19 @@ func AttachAllToHub(ctx context.Context, nodeID int, refused []model.HubLinkConf
 	if err != nil {
 		return false, err
 	}
-	refusedByName := make(map[string][]model.HubLinkConflict, len(refused))
-	for _, row := range refused {
-		refusedByName[row.Email] = append(refusedByName[row.Email], row)
-	}
 	var needRestart bool
 	var errs []error
 	for _, inbound := range inbounds {
 		var missing []model.ClientRecord
 		if err := db.Where("sync_orphaned_at = 0 AND email <> '' AND COALESCE(replica_owner_guid, '') IN ?", []string{"", guid}).
 			Where("NOT EXISTS (SELECT 1 FROM client_inbounds WHERE client_inbounds.client_id = clients.id AND client_inbounds.inbound_id = ?)", inbound.Id).
+			Where("NOT EXISTS (SELECT 1 FROM node_hub_refusals WHERE node_hub_refusals.node_id = ? AND node_hub_refusals.client_id = clients.id)", nodeID).
 			Order("id").Find(&missing).Error; err != nil {
 			return needRestart, err
 		}
-		emails := make([]string, 0, len(missing))
+		emails := make([]string, len(missing))
 		for i := range missing {
-			client := *missing[i].ToClient()
-			unchanged := slices.ContainsFunc(refusedByName[hubKey(client.Email)], func(row model.HubLinkConflict) bool {
-				return row.Credential == HubCredentialDigest(model.Protocol(row.Protocol), client)
-			})
-			if !unchanged {
-				emails = append(emails, missing[i].Email)
-			}
+			emails[i] = missing[i].Email
 		}
 		if len(emails) == 0 {
 			continue

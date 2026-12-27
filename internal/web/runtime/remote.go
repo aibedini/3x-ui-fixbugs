@@ -114,6 +114,7 @@ type envelope struct {
 	pb              *nodepb.Envelope
 	caps            []string
 	hubEpoch        int
+	hubLinkName     string
 	configLimit     int
 	decodedBytes    int
 	partToken       string
@@ -130,7 +131,7 @@ func (e *remoteHTTPError) Error() string { return e.err.Error() }
 
 // remoteAPIError is a node-panel envelope failure (HTTP 200, success=false),
 // distinct from transport/HTTP-status errors so callers can trust its message.
-type remoteAPIError struct{ msg string }
+type remoteAPIError struct{ msg, code string }
 
 func (e *remoteAPIError) Error() string { return "remote: " + e.msg }
 
@@ -800,13 +801,14 @@ func (r *Remote) doScopedRequestWithLimit(ctx context.Context, method, path stri
 	}
 	env.caps = strings.Split(resp.Header.Get(wirecodec.CapsHeader), ",")
 	env.hubEpoch, _ = strconv.Atoi(resp.Header.Get(wirecodec.HubEpochHeader))
+	env.hubLinkName, _ = url.PathUnescape(resp.Header.Get(wirecodec.HubLinkNameHeader))
 	env.configLimit = advertisedConfigLimit(resp.Header.Get(wirecodec.ConfigLimitHeader))
 	if !env.Success {
 		if inboundPush {
 			return nil, inboundConfigAPIError(method, path, env.Code, env.Msg)
 		}
 		env.Msg = truncateNodeMessage(env.Msg)
-		return &env, &remoteAPIError{msg: env.Msg}
+		return &env, &remoteAPIError{msg: env.Msg, code: env.Code}
 	}
 	// The compact snapshot caller publishes capabilities after validating
 	// the structure and counters for the current peer.
@@ -1251,7 +1253,11 @@ func (r *Remote) AddClient(ctx context.Context, ib *model.Inbound, client model.
 	if err != nil {
 		return ClientApplyResult{}, fmt.Errorf("remote AddClient: resolve tag %q: %w", ib.Tag, err)
 	}
-	return remoteClientApplyResult(r.postClientAdd(ctx, []int{id}, client))
+	env, err := r.postClientAdd(ctx, []int{id}, client)
+	if r.hubRefused(client.Email, err) {
+		return ClientApplyResult{}, nil
+	}
+	return remoteClientApplyResult(env, err)
 }
 
 // AddClientGroup returns the subset of tags acknowledged by one existing add RPC.
@@ -1286,6 +1292,12 @@ func (r *Remote) AddClientGroup(ctx context.Context, tags []string, client json.
 		return ClientApplyResult{}, nil, unresolved
 	}
 	env, err := r.postClientAdd(ctx, ids, client)
+	var named struct {
+		Email string `json:"email"`
+	}
+	if json.Unmarshal(client, &named) == nil && r.hubRefused(named.Email, err) {
+		return ClientApplyResult{}, acknowledged, unresolved
+	}
 	if err != nil {
 		return ClientApplyResult{}, nil, errors.Join(err, unresolved)
 	}
@@ -1556,6 +1568,9 @@ func (r *Remote) UpdateUser(ctx context.Context, ib *model.Inbound, oldEmail str
 		body = &nodepb.ClientUpdateRequest{Client: ClientToProto(payload)}
 	}
 	env, err := r.do(ctx, http.MethodPost, path, body)
+	if r.hubRefused(payload.Email, err) {
+		return ClientApplyResult{}, nil
+	}
 	return remoteClientApplyResult(env, err)
 }
 
@@ -1770,8 +1785,9 @@ type TrafficSnapshot struct {
 	// fingerprint), fetched only when the snapshot holds a not-yet-adopted tag.
 	HostGroups []*entity.HostGroup
 	// HubEpoch and HubRefused are set only by a hub's answer to this panel's link.
-	HubEpoch   int
-	HubRefused []model.HubLinkConflict
+	HubEpoch    int
+	HubLinkName string
+	HubRefused  []model.HubLinkConflict
 }
 
 // FetchHostGroups pulls the node's host overrides so a freshly adopted inbound

@@ -10,6 +10,9 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/dbtest"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
+	"github.com/mhsanaei/3x-ui/v3/internal/xray"
+
+	"gorm.io/gorm"
 )
 
 const hubTestUUID = "22222222-2222-4222-8222-222222222222"
@@ -55,10 +58,17 @@ func hubAttached(t *testing.T) []string {
 	return emails
 }
 
-func hubAttachAll(t *testing.T, refused ...model.HubLinkConflict) {
+func hubAttachAll(t *testing.T) {
 	t.Helper()
-	if _, err := AttachAllToHub(context.Background(), 1, refused); err != nil {
+	if _, err := AttachAllToHub(context.Background(), 1); err != nil {
 		t.Fatalf("attach all: %v", err)
+	}
+}
+
+func hubSettle(t *testing.T, snap *runtime.TrafficSnapshot) {
+	t.Helper()
+	if _, err := (&NodeService{}).SettleHubRefusals(context.Background(), 1, snap); err != nil {
+		t.Fatalf("settle: %v", err)
 	}
 }
 
@@ -97,11 +107,9 @@ func TestHubNodeAttachesClientsAndDropsOnlyRefusedOnes(t *testing.T) {
 		t.Fatal("unexplained empty roster did not mark the node dirty")
 	}
 
-	refusal := model.HubLinkConflict{
-		Email: "alice", Protocol: "vless",
-		Credential: HubCredentialDigest(model.VLESS, model.Client{ID: hubTestUUID}),
-	}
-	hubNodeMerge(t, hubSnapshot(1, "", refusal))
+	refusal := model.HubLinkConflict{Email: "alice", Reason: model.HubNameUsedByPanel}
+	refused := hubSnapshot(1, "", refusal)
+	hubNodeMerge(t, refused)
 	if got := hubAttached(t); len(got) != 0 {
 		t.Fatalf("refused client still attached: %v", got)
 	}
@@ -109,18 +117,56 @@ func TestHubNodeAttachesClientsAndDropsOnlyRefusedOnes(t *testing.T) {
 	if err := database.GetDB().Where("email = ?", "alice").First(&record).Error; err != nil || record.SyncOrphanedAt != 0 {
 		t.Fatalf("the refused client must stay this panel's own: %+v, %v", record, err)
 	}
-	hubAttachAll(t, refusal)
+	hubSettle(t, refused)
+	hubAttachAll(t)
 	if got := hubAttached(t); len(got) != 0 {
 		t.Fatalf("refused client attached again: %v", got)
 	}
+	rows, err := (&NodeService{}).HubRefusals()
+	if err != nil || len(rows) != 1 || rows[0].Email != "alice" || rows[0].Reason != model.HubNameUsedByPanel || rows[0].Suggestion != "alice-hub" {
+		t.Fatalf("refusals = %+v, %v", rows, err)
+	}
 
-	// A new credential is a new question.
-	if err := database.GetDB().Model(&record).Update("uuid", "33333333-3333-4333-8333-333333333333").Error; err != nil {
+	// A rename is a new question, asked without anyone attaching the client again.
+	if err := database.GetDB().Model(&record).Update("email", "alice-hub").Error; err != nil {
 		t.Fatal(err)
 	}
-	hubAttachAll(t, refusal)
-	if got := hubAttached(t); len(got) != 1 {
-		t.Fatalf("changed client not attached: %v", got)
+	hubSettle(t, refused)
+	if got := hubAttached(t); len(got) != 1 || got[0] != "alice-hub" {
+		t.Fatalf("renamed client not put back: %v", got)
+	}
+	if rows, err := (&NodeService{}).HubRefusals(); err != nil || len(rows) != 0 {
+		t.Fatalf("refusals after rename = %+v, %v", rows, err)
+	}
+}
+
+func TestHubNodeForgetsARefusalOfADetachedOrDeletedClient(t *testing.T) {
+	setupHubNode(t)
+	hubAttachAll(t)
+	var inbound model.Inbound
+	if err := database.GetDB().Where("node_id = ?", 1).First(&inbound).Error; err != nil {
+		t.Fatal(err)
+	}
+	refused := hubSnapshot(1, "", model.HubLinkConflict{Email: "alice", Reason: model.HubNameUsedOnHub})
+	if err := runSerializedTx(func(tx *gorm.DB) error { return recordHubRefusals(tx, 1, refused.HubRefused) }); err != nil {
+		t.Fatal(err)
+	}
+	if err := forgetHubRefusals(1, []int{inbound.Id}); err != nil {
+		t.Fatal(err)
+	}
+	var rows int64
+	if database.GetDB().Model(&model.NodeHubRefusal{}).Count(&rows); rows != 0 {
+		t.Fatalf("%d refusals after detach", rows)
+	}
+	if err := runSerializedTx(func(tx *gorm.DB) error { return recordHubRefusals(tx, 1, refused.HubRefused) }); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.GetDB().Where("email = ?", "alice").Delete(&model.ClientRecord{}).Error; err != nil {
+		t.Fatal(err)
+	}
+	hubSettle(t, refused)
+	if database.GetDB().Model(&model.NodeHubRefusal{}).Count(&rows); rows != 0 {
+		t.Fatalf("%d refusals after delete", rows)
 	}
 }
 
@@ -156,5 +202,50 @@ func TestHubNodeDeleteKeepsClients(t *testing.T) {
 	db.Model(&model.ClientRecord{}).Count(&clients)
 	if nodes != 0 || inbounds != 0 || clients != 1 {
 		t.Fatalf("nodes %d inbounds %d clients %d, want 0 0 1", nodes, inbounds, clients)
+	}
+}
+
+func TestHubRenameKeepsSubscriptionQuotaTrafficAndHistory(t *testing.T) {
+	setupHubNode(t)
+	db := database.GetDB()
+	if err := db.Model(&model.ClientRecord{}).Where("email = ?", "alice").
+		Updates(map[string]any{"total_gb": 1000, "expiry_time": 4102444800000}).Error; err != nil {
+		t.Fatal(err)
+	}
+	hubAttachAll(t)
+	if err := db.Model(&xray.ClientTraffic{}).Where("email = ?", "alice").Updates(map[string]any{"up": 7, "down": 9}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&model.ClientTrafficWindow{Email: "alice", At: 1, Up: 3, Down: 4, Reason: "reset"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	hubNodeMerge(t, hubSnapshot(1, "", model.HubLinkConflict{Email: "alice", Reason: model.HubNameUsedByPanel}))
+
+	_, failed, err := (&NodeService{}).RenameHubRefused(&HubRename{NodeId: 1, Items: []HubRenameItem{
+		{Email: "alice", NewEmail: "alice-hub"}, {Email: "nobody", NewEmail: "x"},
+	}})
+	if err != nil || len(failed) != 1 {
+		t.Fatalf("rename: failed %v, %v", failed, err)
+	}
+	var record model.ClientRecord
+	if err := db.Where("email = ?", "alice-hub").First(&record).Error; err != nil {
+		t.Fatal(err)
+	}
+	if record.SubID != "s1" || record.UUID != hubTestUUID || record.TotalGB != 1000 || record.ExpiryTime != 4102444800000 {
+		t.Fatalf("renamed client = sub %q uuid %q quota %d expiry %d", record.SubID, record.UUID, record.TotalGB, record.ExpiryTime)
+	}
+	var traffic xray.ClientTraffic
+	if err := db.Where("email = ?", "alice-hub").First(&traffic).Error; err != nil || traffic.Up != 7 || traffic.Down != 9 {
+		t.Fatalf("traffic = %+v, %v", traffic, err)
+	}
+	var windows int64
+	if db.Model(&model.ClientTrafficWindow{}).Where("email = ?", "alice-hub").Count(&windows); windows != 1 {
+		t.Fatalf("history rows = %d", windows)
+	}
+	if got := hubAttached(t); len(got) != 1 || got[0] != "alice-hub" {
+		t.Fatalf("attached after rename = %v", got)
+	}
+	if !hubNodeRow(t).ConfigDirty {
+		t.Fatal("rename queued no push to the hub")
 	}
 }

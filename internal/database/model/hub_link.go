@@ -28,12 +28,29 @@ type HubLinkClient struct {
 	ClientId  int `gorm:"primaryKey;autoIncrement:false;index:idx_hub_link_clients_member,priority:2"`
 }
 
-// HubLinkConflict is a client the hub refused because its name belongs to someone else.
+// Why a hub refused a client.
+const (
+	HubNameUsedByPanel = "name_used_by_panel"
+	HubNameUsedOnHub   = "name_used_on_hub"
+	HubAddressInUse    = "address_in_use"
+)
+
+// HubLinkConflict is a client the hub refused from a link.
 type HubLinkConflict struct {
 	LinkId int    `json:"-" gorm:"primaryKey;autoIncrement:false"`
 	Email  string `json:"email" gorm:"primaryKey" example:"alice"`
-	// Protocol and Credential (a digest) let the sender tell a changed client apart.
-	Protocol   string `json:"protocol" example:"vless"`
-	Credential string `json:"credential" example:"9f86d081884c7d65"`
+	Reason string `json:"reason" example:"name_used_by_panel"`
+	SeenAt int64  `json:"seenAt" example:"1767225600000"`
+}
+
+// NodeHubRefusal is one of this panel's clients that the hub on NodeId refused.
+type NodeHubRefusal struct {
+	NodeId   int    `json:"nodeId" gorm:"primaryKey;autoIncrement:false" example:"1"`
+	ClientId int    `json:"clientId" gorm:"primaryKey;autoIncrement:false" example:"7"`
+	Email    string `json:"email" example:"alice"`
+	Reason   string `json:"reason" example:"name_used_by_panel"`
+	// Credential is a digest of the refused name and secrets; a change earns a retry.
+	Credential string `json:"-"`
+	InboundIds []int  `json:"-" gorm:"serializer:json"`
 	SeenAt     int64  `json:"seenAt" example:"1767225600000"`
 }

@@ -1044,9 +1044,8 @@ export interface HubLinkCode {
 }
 
 export interface HubLinkConflict {
-  credential: string;
   email: string;
-  protocol: string;
+  reason: string;
   seenAt: number;
 }
 
@@ -1067,6 +1066,15 @@ export interface HubPreview {
   host: string;
   inbounds: RemoteInboundOption[];
   url: string;
+}
+
+export interface HubRefusal {
+  email: string;
+  nodeId: number;
+  nodeName: string;
+  reason: string;
+  seenAt: number;
+  suggestion: string;
 }
 
 export interface HwidSlotStatus {

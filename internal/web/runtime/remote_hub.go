@@ -35,7 +35,7 @@ func (r *Remote) HubJoin(ctx context.Context) error {
 
 // HubRefused lists the clients of this panel the hub would not take.
 func (r *Remote) HubRefused(ctx context.Context) ([]model.HubLinkConflict, error) {
-	env, err := r.do(ctx, http.MethodGet, "panel/api/hub/refused", nil)
+	env, err := r.do(ctx, http.MethodGet, "panel/api/hub/refusals", nil)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +48,7 @@ func (r *Remote) HubRefused(ctx context.Context) ([]model.HubLinkConflict, error
 
 // HubClearRefused makes the hub decide these clients again on the next push.
 func (r *Remote) HubClearRefused(ctx context.Context, emails []string) error {
-	_, err := r.do(ctx, http.MethodPost, "panel/api/hub/refused/clear", map[string]any{"emails": emails})
+	_, err := r.do(ctx, http.MethodPost, "panel/api/hub/refusals/clear", map[string]any{"emails": emails})
 	return err
 }
 
@@ -57,8 +57,23 @@ func (r *Remote) hubSnapshot(ctx context.Context, list *envelope, snap *TrafficS
 	if !slices.Contains(list.caps, wirecodec.CapHubLink) {
 		return nil
 	}
-	snap.HubEpoch = list.hubEpoch
+	snap.HubEpoch, snap.HubLinkName = list.hubEpoch, list.hubLinkName
 	var err error
 	snap.HubRefused, err = r.HubRefused(ctx)
 	return err
+}
+
+// OnHubRefusal records a client the hub turned down while it was being pushed.
+var OnHubRefusal func(nodeID int, email, reason string)
+
+// hubRefused reports and absorbs a refusal: resending the same client cannot succeed.
+func (r *Remote) hubRefused(email string, err error) bool {
+	var apiErr *remoteAPIError
+	if !errors.As(err, &apiErr) || apiErr.code != wirecodec.HubNameTakenCode {
+		return false
+	}
+	if OnHubRefusal != nil {
+		OnHubRefusal(r.node.Id, email, apiErr.msg)
+	}
+	return true
 }

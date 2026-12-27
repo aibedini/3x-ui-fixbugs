@@ -31,8 +31,8 @@ _openapi:
       title: Disconnect a panel, then delete it and its token.
       url: '#disconnect-a-panel-then-delete-it-and-its-token'
     - depth: 2
-      title: Names refused because this server already has them.
-      url: '#names-refused-because-this-server-already-has-them'
+      title: Names this server refused from the panel, with the reason.
+      url: '#names-this-server-refused-from-the-panel-with-the-reason'
     - depth: 2
       title: 'Called by a connected panel with its link token: disconnect itself and
         remove its clients.'
@@ -67,8 +67,8 @@ _openapi:
         id: let-a-disconnected-panel-back-in-it-sends-its-clients-again
       - content: Disconnect a panel, then delete it and its token.
         id: disconnect-a-panel-then-delete-it-and-its-token
-      - content: Names refused because this server already has them.
-        id: names-refused-because-this-server-already-has-them
+      - content: Names this server refused from the panel, with the reason.
+        id: names-this-server-refused-from-the-panel-with-the-reason
       - content: 'Called by a connected panel with its link token: disconnect itself and
           remove its clients.'
         id: called-by-a-connected-panel-with-its-link-token-disconnect-itself-and-remove-its-clients
@@ -91,7 +91,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/hub/links","method":"get"},{"path":"/panel/api/hub/links/add","method":"post"},{"path":"/panel/api/hub/links/newCode/{id}","method":"post"},{"path":"/panel/api/hub/links/rename/{id}","method":"post"},{"path":"/panel/api/hub/links/disconnect/{id}","method":"post"},{"path":"/panel/api/hub/links/connect/{id}","method":"post"},{"path":"/panel/api/hub/links/del/{id}","method":"post"},{"path":"/panel/api/hub/links/{id}/conflicts","method":"get"},{"path":"/panel/api/hub/leave","method":"post"},{"path":"/panel/api/hub/join","method":"post"},{"path":"/panel/api/hub/refused","method":"get"},{"path":"/panel/api/hub/refused/clear","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/hub/links","method":"get"},{"path":"/panel/api/hub/links/add","method":"post"},{"path":"/panel/api/hub/links/newCode/{id}","method":"post"},{"path":"/panel/api/hub/links/rename/{id}","method":"post"},{"path":"/panel/api/hub/links/disconnect/{id}","method":"post"},{"path":"/panel/api/hub/links/connect/{id}","method":"post"},{"path":"/panel/api/hub/links/del/{id}","method":"post"},{"path":"/panel/api/hub/links/{id}/conflicts","method":"get"},{"path":"/panel/api/hub/leave","method":"post"},{"path":"/panel/api/hub/join","method":"post"},{"path":"/panel/api/hub/refusals","method":"get"},{"path":"/panel/api/hub/refusals/clear","method":"post"}]} showTitle />
     </>
   );
 }

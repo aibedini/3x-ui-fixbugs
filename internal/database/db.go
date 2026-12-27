@@ -112,6 +112,7 @@ func allModels() []any {
 		&model.HubLink{},
 		&model.HubLinkClient{},
 		&model.HubLinkConflict{},
+		&model.NodeHubRefusal{},
 	}
 }
 

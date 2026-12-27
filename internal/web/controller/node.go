@@ -46,7 +46,8 @@ func (a *NodeController) initRouter(g *gin.RouterGroup) {
 
 	g.POST("/hub/preview", a.hubPreview)
 	g.POST("/hub/connect", a.hubConnect)
-	g.GET("/hub/refused/:id", a.hubRefused)
+	g.GET("/hub/refusals", a.hubRefusals)
+	g.POST("/hub/rename", a.hubRename)
 	g.POST("/hub/retry/:id", a.hubRetry)
 
 	g.POST("/test", a.test)

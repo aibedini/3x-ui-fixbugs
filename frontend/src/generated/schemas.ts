@@ -4473,19 +4473,14 @@ export const SCHEMAS: Record<string, unknown> = {
     "type": "object"
   },
   "HubLinkConflict": {
-    "description": "HubLinkConflict is a client the hub refused because its name belongs to someone else.",
+    "description": "HubLinkConflict is a client the hub refused from a link.",
     "properties": {
-      "credential": {
-        "example": "9f86d081884c7d65",
-        "type": "string"
-      },
       "email": {
         "example": "alice",
         "type": "string"
       },
-      "protocol": {
-        "description": "Protocol and Credential (a digest) let the sender tell a changed client apart.",
-        "example": "vless",
+      "reason": {
+        "example": "name_used_by_panel",
         "type": "string"
       },
       "seenAt": {
@@ -4495,9 +4490,8 @@ export const SCHEMAS: Record<string, unknown> = {
       }
     },
     "required": [
-      "credential",
       "email",
-      "protocol",
+      "reason",
       "seenAt"
     ],
     "type": "object"
@@ -4585,6 +4579,46 @@ export const SCHEMAS: Record<string, unknown> = {
       "host",
       "inbounds",
       "url"
+    ],
+    "type": "object"
+  },
+  "HubRefusal": {
+    "description": "HubRefusal is one of this panel's clients a hub would not take.",
+    "properties": {
+      "email": {
+        "example": "alice",
+        "type": "string"
+      },
+      "nodeId": {
+        "example": 1,
+        "type": "integer"
+      },
+      "nodeName": {
+        "example": "hub-1",
+        "type": "string"
+      },
+      "reason": {
+        "example": "name_used_by_panel",
+        "type": "string"
+      },
+      "seenAt": {
+        "example": 1767225600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "suggestion": {
+        "description": "Suggestion is a name nobody on this panel has.",
+        "example": "alice-office",
+        "type": "string"
+      }
+    },
+    "required": [
+      "email",
+      "nodeId",
+      "nodeName",
+      "reason",
+      "seenAt",
+      "suggestion"
     ],
     "type": "object"
   },

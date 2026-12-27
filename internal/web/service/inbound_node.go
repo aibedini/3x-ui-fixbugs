@@ -1518,6 +1518,13 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 		}
 	}
 
+	// Before anything is detached, so each refusal keeps the inbounds it was on.
+	if nodeRow.Hub {
+		if err := recordHubRefusals(tx, nodeID, snap.HubRefused); err != nil {
+			return false, err
+		}
+	}
+
 	claims := &nodeClientClaims{}
 	rawSettings := make(map[*model.Inbound]string, len(snap.Inbounds))
 	if !skipStructure {
@@ -1733,7 +1740,7 @@ func (s *InboundService) setRemoteTrafficObserved(ctx context.Context, nodeID in
 			updates := map[string]any{}
 			protected := fences.protectsInbound(c)
 			if !dirty && !protected && snapshotDropsEveryHubClient(tx, c.Id, adoptedSettings, &settingsCache) &&
-				(!nodeRow.Hub || !hubRefusedEveryClient(tx, c.Id, snap.HubRefused)) {
+				(!nodeRow.Hub || !hubRefusedEveryClient(tx, c.Id)) {
 				degradedInbounds[c.Id] = c.Tag
 			} else if !dirty && !protected {
 				pendingAdopts[c.Id] = pendingAdopt{wireSettings: adoptedSettings, config: nodeInboundConfigUpdates(c, snapIb)}

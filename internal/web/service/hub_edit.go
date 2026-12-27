@@ -1,8 +1,6 @@
 package service
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"slices"
 	"strings"
@@ -146,7 +144,7 @@ func (e *hubEdit) apply(tx *gorm.DB, stored *model.Inbound) (string, map[string]
 			if owners.theirs[key] && hubSameCredential(stored.Protocol, client, current) {
 				e.claim = append(e.claim, key)
 			} else {
-				e.refuse(stored.Protocol, client)
+				e.refuse(client, owners.refusal(key))
 			}
 		case (e.evict || owners.mine[key]) && (e.remove[key] || e.roster && owners.mineHere[key]):
 			// Another link on this inbound keeps the shared client alive.
@@ -188,11 +186,12 @@ func (e *hubEdit) apply(tx *gorm.DB, stored *model.Inbound) (string, map[string]
 		if err != nil {
 			return "", nil, err
 		}
+		reason := owners.refusal(key)
 		if accepted && tunnel && slices.ContainsFunc(client.AllowedIPs, func(a string) bool { return taken[a] }) {
-			accepted = false
+			accepted, reason = false, model.HubAddressInUse
 		}
 		if !accepted {
-			e.refuse(stored.Protocol, client)
+			e.refuse(client, reason)
 			continue
 		}
 		for _, address := range client.AllowedIPs {
@@ -206,16 +205,16 @@ func (e *hubEdit) apply(tx *gorm.DB, stored *model.Inbound) (string, map[string]
 	return settings, retained, err
 }
 
-// HubCredentialDigest identifies a client's secret for a protocol without carrying it.
-func HubCredentialDigest(protocol model.Protocol, client model.Client) string {
-	sum := sha256.Sum256([]byte(rosterCredential(protocol, client)))
-	return hex.EncodeToString(sum[:8])
+// refusal says who holds a name the link may not take.
+func (o hubNameOwners) refusal(key string) string {
+	if o.theirs[key] {
+		return model.HubNameUsedByPanel
+	}
+	return model.HubNameUsedOnHub
 }
 
-func (e *hubEdit) refuse(protocol model.Protocol, client model.Client) {
-	e.refused = append(e.refused, model.HubLinkConflict{
-		Email: hubKey(client.Email), Protocol: string(protocol), Credential: HubCredentialDigest(protocol, client),
-	})
+func (e *hubEdit) refuse(client model.Client, reason string) {
+	e.refused = append(e.refused, model.HubLinkConflict{Email: hubKey(client.Email), Reason: reason})
 }
 
 // accepts decides whether a name new to the inbound may be the link's.

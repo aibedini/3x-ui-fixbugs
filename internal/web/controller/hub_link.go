@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -76,6 +77,7 @@ func (a *APIController) hubLinkGate(c *gin.Context) {
 	route := c.Request.Method + " " + relAPIPath(c.FullPath())
 	c.Header(wirecodec.CapsHeader, wirecodec.HubLinkCaps)
 	c.Header(wirecodec.HubEpochHeader, strconv.Itoa(link.Epoch))
+	c.Header(wirecodec.HubLinkNameHeader, url.PathEscape(link.Name))
 	if link.State != model.HubLinkActive && (link.State != model.HubLinkLeft || route != "POST /hub/join") {
 		hubRefuse(c, http.StatusForbidden, wirecodec.HubDisconnectedCode, "this panel is disconnected from the hub")
 		return
@@ -141,8 +143,8 @@ func (h *hubLinkAPI) handler(route string) hubHandler {
 		"GET /server/descendants":           h.descendants,
 		"POST /hub/leave":                   h.leave,
 		"POST /hub/join":                    h.join,
-		"GET /hub/refused":                  h.refused,
-		"POST /hub/refused/clear":           h.clearRefused,
+		"GET /hub/refusals":                 h.refusals,
+		"POST /hub/refusals/clear":          h.clearRefusals,
 	}[route]
 }
 
@@ -166,6 +168,20 @@ func (h *hubLinkAPI) changed(c *gin.Context, needRestart bool, err error) {
 	websocket.BroadcastInvalidate(websocket.MessageTypeInbounds)
 	notifyClientsChanged()
 	hubDone(c, err)
+}
+
+// upserted answers a single client write; a refused client is never a plain success.
+func (h *hubLinkAPI) upserted(c *gin.Context, needRestart bool, reason string, err error) {
+	if err != nil || reason == "" {
+		h.changed(c, needRestart, err)
+		return
+	}
+	if needRestart {
+		h.xrayService.SetToNeedRestart()
+	}
+	websocket.BroadcastInvalidate(websocket.MessageTypeInbounds)
+	notifyClientsChanged()
+	hubRefuse(c, http.StatusOK, wirecodec.HubNameTakenCode, reason)
 }
 
 func (h *hubLinkAPI) view(c *gin.Context, link *model.HubLink) (*service.HubView, bool) {
@@ -276,8 +292,8 @@ func (h *hubLinkAPI) addClient(c *gin.Context, link *model.HubLink) {
 		hubFail(c, err)
 		return
 	}
-	needRestart, err := h.hubService.UpsertClient(c.Request.Context(), link.Id, payload.Client, "", payload.InboundIds)
-	h.changed(c, needRestart, err)
+	needRestart, reason, err := h.hubService.UpsertClient(c.Request.Context(), link.Id, payload.Client, "", payload.InboundIds)
+	h.upserted(c, needRestart, reason, err)
 }
 
 func (h *hubLinkAPI) updateClient(c *gin.Context, link *model.HubLink) {
@@ -302,8 +318,8 @@ func (h *hubLinkAPI) updateClient(c *gin.Context, link *model.HubLink) {
 	if strings.TrimSpace(client.Email) == "" {
 		client.Email = email
 	}
-	needRestart, err := h.hubService.UpsertClient(c.Request.Context(), link.Id, client, email, parseInboundIdsQuery(c.Query("inboundIds")))
-	h.changed(c, needRestart, err)
+	needRestart, reason, err := h.hubService.UpsertClient(c.Request.Context(), link.Id, client, email, parseInboundIdsQuery(c.Query("inboundIds")))
+	h.upserted(c, needRestart, reason, err)
 }
 
 func (h *hubLinkAPI) deleteClient(c *gin.Context, link *model.HubLink) {
@@ -542,12 +558,12 @@ func (h *hubLinkAPI) descendants(c *gin.Context, _ *model.HubLink) {
 	})
 }
 
-func (h *hubLinkAPI) refused(c *gin.Context, link *model.HubLink) {
+func (h *hubLinkAPI) refusals(c *gin.Context, link *model.HubLink) {
 	rows, err := h.hubService.Conflicts(link.Id)
 	jsonObj(c, rows, err)
 }
 
-func (h *hubLinkAPI) clearRefused(c *gin.Context, link *model.HubLink) {
+func (h *hubLinkAPI) clearRefusals(c *gin.Context, link *model.HubLink) {
 	var req bulkResetRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)

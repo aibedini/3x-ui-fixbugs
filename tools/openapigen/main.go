@@ -135,6 +135,7 @@ func run(root, outDir string) error {
 				"HubLinkView",
 				"HubLinkCode",
 				"HubPreview",
+				"HubRefusal",
 				"InboundTagChangeCheck",
 				"InboundMovePreview",
 				"InboundMoveStatus",

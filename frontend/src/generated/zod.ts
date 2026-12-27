@@ -1132,9 +1132,8 @@ export const HubLinkCodeSchema = z.object({
 export type HubLinkCode = z.infer<typeof HubLinkCodeSchema>;
 
 export const HubLinkConflictSchema = z.object({
-  credential: z.string(),
   email: z.string(),
-  protocol: z.string(),
+  reason: z.string(),
   seenAt: z.number().int(),
 });
 export type HubLinkConflict = z.infer<typeof HubLinkConflictSchema>;
@@ -1159,6 +1158,16 @@ export const HubPreviewSchema = z.object({
   url: z.string(),
 });
 export type HubPreview = z.infer<typeof HubPreviewSchema>;
+
+export const HubRefusalSchema = z.object({
+  email: z.string(),
+  nodeId: z.number().int(),
+  nodeName: z.string(),
+  reason: z.string(),
+  seenAt: z.number().int(),
+  suggestion: z.string(),
+});
+export type HubRefusal = z.infer<typeof HubRefusalSchema>;
 
 export const HwidSlotStatusSchema = z.object({
   active: z.boolean(),

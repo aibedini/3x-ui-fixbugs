@@ -53,12 +53,12 @@ func claimedInbounds(linkID int, names ...string) ([]int, error) {
 }
 
 // UpsertClient writes one client of the link to the inbounds. A non-empty oldEmail
-// replaces that client, and is a no-op unless the link has it.
-func (s *HubService) UpsertClient(ctx context.Context, linkID int, client model.Client, oldEmail string, inboundIDs []int) (bool, error) {
+// replaces that client, and is a no-op unless the link has it. A refusal returns its reason.
+func (s *HubService) UpsertClient(ctx context.Context, linkID int, client model.Client, oldEmail string, inboundIDs []int) (needRestart bool, reason string, err error) {
 	if oldEmail != "" {
 		owned, err := claimedInbounds(linkID, oldEmail)
 		if err != nil || len(owned) == 0 {
-			return false, err
+			return false, "", err
 		}
 		if len(inboundIDs) == 0 {
 			inboundIDs = owned
@@ -66,13 +66,12 @@ func (s *HubService) UpsertClient(ctx context.Context, linkID int, client model.
 	}
 	raw, err := json.Marshal(client)
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
 	var entry any
 	if err := json.Unmarshal(raw, &entry); err != nil {
-		return false, err
+		return false, "", err
 	}
-	var needRestart bool
 	for _, inboundID := range inboundIDs {
 		edit := &hubEdit{linkID: linkID, push: []any{entry}}
 		if oldEmail != "" && hubKey(oldEmail) != hubKey(client.Email) {
@@ -81,10 +80,13 @@ func (s *HubService) UpsertClient(ctx context.Context, linkID int, client model.
 		_, restart, err := s.edit(ctx, inboundID, edit)
 		needRestart = needRestart || restart
 		if err != nil {
-			return needRestart, err
+			return needRestart, "", err
+		}
+		if len(edit.refused) > 0 {
+			reason = edit.refused[0].Reason
 		}
 	}
-	return needRestart, nil
+	return needRestart, reason, nil
 }
 
 // RemoveClients takes the link's claim off the names on the inbounds (all when nil);

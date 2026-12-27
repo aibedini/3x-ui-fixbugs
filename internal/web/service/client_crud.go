@@ -2795,6 +2795,9 @@ func (s *ClientService) Detach(inboundSvc *InboundService, id int, inboundIds []
 	if err != nil {
 		return false, err
 	}
+	if err := forgetHubRefusals(id, inboundIds); err != nil {
+		return false, err
+	}
 	have := make(map[int]struct{}, len(currentIds))
 	for _, x := range currentIds {
 		have[x] = struct{}{}

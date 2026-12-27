@@ -2869,16 +2869,23 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
-        path: '/panel/api/nodes/hub/refused/:id',
-        summary: 'Clients of this panel the hub would not take because the name is in use there.',
-        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Node ID.' }],
-        responseSchema: 'HubLinkConflict',
+        path: '/panel/api/nodes/hub/refusals',
+        summary:
+          'Clients of this panel a hub did not accept, with the reason and a free new name for each.',
+        responseSchema: 'HubRefusal',
         responseSchemaArray: true,
       },
       {
         method: 'POST',
+        path: '/panel/api/nodes/hub/rename',
+        summary:
+          'Rename refused clients and send them to the hub again. Returns the ones that could not be renamed.',
+        body: '{\n  "nodeId": 1,\n  "items": [{ "email": "alice", "newEmail": "alice-office" }]\n}',
+      },
+      {
+        method: 'POST',
         path: '/panel/api/nodes/hub/retry/:id',
-        summary: 'Ask the hub to decide the refused clients again.',
+        summary: 'Put the refused clients back and ask the hub to decide them again.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Node ID.' }],
       },
       {
@@ -3112,7 +3119,7 @@ export const sections: readonly Section[] = [
       {
         method: 'GET',
         path: '/panel/api/hub/links/:id/conflicts',
-        summary: 'Names refused because this server already has them.',
+        summary: 'Names this server refused from the panel, with the reason.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' }],
         responseSchema: 'HubLinkConflict',
         responseSchemaArray: true,
@@ -3131,7 +3138,7 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'GET',
-        path: '/panel/api/hub/refused',
+        path: '/panel/api/hub/refusals',
         summary:
           'Called by a connected panel with its link token: its clients this server would not take.',
         responseSchema: 'HubLinkConflict',
@@ -3139,7 +3146,7 @@ export const sections: readonly Section[] = [
       },
       {
         method: 'POST',
-        path: '/panel/api/hub/refused/clear',
+        path: '/panel/api/hub/refusals/clear',
         summary:
           'Called by a connected panel with its link token: decide these names again on the next push.',
         body: '{\n  "emails": ["alice"]\n}',
