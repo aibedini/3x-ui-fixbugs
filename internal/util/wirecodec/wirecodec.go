@@ -71,6 +71,21 @@ const (
 	// NodeCaps is the full CapsHeader value this build advertises.
 	NodeCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapTrafficSnapshot + "," + CapTrafficSnapshotStructureParts + "," + CapClientDeleteOutcome + "," + CapBoundClientDelete + "," + CapConditionalReplicaRetire + "," + CapScopedInboundRemark + "," + CapDepletionCutoff + "," + CapMasterRouting + "," + CapProtobuf
 
+	// CapPanelClients marks a node that tracks which clients each panel has on it.
+	CapPanelClients = "panel-clients"
+	// PanelEpochHeader rises each time the node reconnects this panel.
+	PanelEpochHeader = "X-3x-Panel-Epoch"
+	// PanelNameHeader is the node admin's name for the panel; PanelHostHeader the panel's own.
+	PanelNameHeader = "X-3x-Panel-Name"
+	PanelHostHeader = "X-3x-Panel-Host"
+	// PanelFilteredHeader says other panels' clients were left out of the answer.
+	PanelFilteredHeader = "X-3x-Panel-Filtered"
+	// PanelRefusedHeader says some clients were refused, so their list is worth asking for.
+	PanelRefusedHeader  = "X-3x-Panel-Refused"
+	ClientNameTakenCode = "CLIENT_NAME_TAKEN"
+	// PanelDisconnectedCode rejects a panel the node has cut off.
+	PanelDisconnectedCode = "node_disconnected"
+
 	// MaxDeleteFenceEmails bounds a scoped reconcile proof on both peers.
 	MaxDeleteFenceEmails = 64
 
@@ -196,3 +211,6 @@ func AcceptsProtobuf(accept string) bool {
 	}
 	return false
 }
+
+// PanelFilteredCode refuses an answer that cannot leave other panels' clients out.
+const PanelFilteredCode = "panel_filtered"

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router';
 import {
   Alert,
   Button,
@@ -14,6 +15,7 @@ import {
   Row,
   Space,
   Spin,
+  Tabs,
   Typography,
   message,
 } from 'antd';
@@ -28,6 +30,9 @@ import NodeList from './NodeList';
 import NodeSummary from './NodeSummary';
 import NodeFormModal from './NodeFormModal';
 import SharedRoutingModal from './SharedRoutingModal';
+import ConnectedPanels from './panels/ConnectedPanels';
+import RefusedModal from './refused/RefusedModal';
+import { useClientRefusals, useNodePanels } from '@/api/queries/useNodePanels';
 import { setMessageInstance } from '@/utils/messageBus';
 import { HttpUtil } from '@/utils';
 import { detectPanelChannel, supportsExplicitUpdateChannel } from '@/lib/panel-version';
@@ -154,6 +159,20 @@ export default function NodesPage() {
     () => ({ stable: latestStableVersion, dev: latestDevVersion }),
     [latestStableVersion, latestDevVersion],
   );
+
+  // The URL holds the tab, so the sidebar's Nodes link always returns to the first one.
+  const navigate = useNavigate();
+  const tab = useLocation().hash === '#panels' ? 'panels' : 'nodes';
+  const selectTab = (key: string) =>
+    void navigate({ hash: key === 'panels' ? '#panels' : '' }, { replace: true });
+  const { panels } = useNodePanels();
+  const refusals = useClientRefusals();
+  const [refusedNode, setRefusedNode] = useState<NodeRecord>();
+  const refusedCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const row of refusals) counts.set(row.nodeId, (counts.get(row.nodeId) ?? 0) + 1);
+    return counts;
+  }, [refusals]);
 
   const [formOpen, setFormOpen] = useState(false);
   const [formMode, setFormMode] = useState<'add' | 'edit'>('add');
@@ -426,37 +445,66 @@ export default function NodesPage() {
               ) : (
                 <>
                   {refreshError && <Alert type="warning" showIcon title={refreshError} />}
-                  <Row gutter={[isMobile ? 8 : 16, isMobile ? 8 : 12]}>
-                    <Col span={24}>
-                      <NodeSummary nodes={nodes} fleet={fleet} nodesUpdatedAt={nodesUpdatedAt} />
-                    </Col>
-                    <Col span={24}>
-                      <NodeList
-                        nodes={nodes}
-                        nodesUpdatedAt={nodesUpdatedAt}
-                        loading={loading}
-                        latestVersions={latestVersions}
-                        selectedIds={selectedIds}
-                        onSelectionChange={setSelectedIds}
-                        onAdd={onAdd}
-                        onMtls={() => setMtlsOpen(true)}
-                        onRouting={() => setRoutingOpen(true)}
-                        onEdit={onEdit}
-                        onDelete={onDelete}
-                        onProbe={onProbe}
-                        onToggleEnable={onToggleEnable}
-                        onUpdateNode={onUpdateNode}
-                        onUpdateSelected={onUpdateSelected}
-                        onRestart={onRestart}
-                        restartingIds={restartingIds}
-                      />
-                    </Col>
-                  </Row>
+                  <Tabs
+                    activeKey={tab}
+                    onChange={selectTab}
+                    items={[
+                      {
+                        key: 'nodes',
+                        label: t('pages.nodes.panels.tabNodes'),
+                        children: (
+                          <Row gutter={[isMobile ? 8 : 16, isMobile ? 8 : 12]}>
+                            <Col span={24}>
+                              <NodeSummary
+                                nodes={nodes}
+                                fleet={fleet}
+                                nodesUpdatedAt={nodesUpdatedAt}
+                              />
+                            </Col>
+                            <Col span={24}>
+                              <NodeList
+                                nodes={nodes}
+                                nodesUpdatedAt={nodesUpdatedAt}
+                                loading={loading}
+                                latestVersions={latestVersions}
+                                selectedIds={selectedIds}
+                                onSelectionChange={setSelectedIds}
+                                onAdd={onAdd}
+                                onMtls={() => setMtlsOpen(true)}
+                                onRouting={() => setRoutingOpen(true)}
+                                onEdit={onEdit}
+                                onDelete={onDelete}
+                                onProbe={onProbe}
+                                onToggleEnable={onToggleEnable}
+                                onUpdateNode={onUpdateNode}
+                                onUpdateSelected={onUpdateSelected}
+                                onRestart={onRestart}
+                                restartingIds={restartingIds}
+                                refusedCounts={refusedCounts}
+                                onShowRefused={setRefusedNode}
+                              />
+                            </Col>
+                          </Row>
+                        ),
+                      },
+                      {
+                        key: 'panels',
+                        label: panels.length
+                          ? `${t('pages.nodes.panels.tab')} (${panels.length})`
+                          : t('pages.nodes.panels.tab'),
+                        children: <ConnectedPanels />,
+                      },
+                    ]}
+                  />
                 </>
               )}
             </Spin>
           </Layout.Content>
         </Layout>
+
+        {refusedNode && (
+          <RefusedModal node={refusedNode} onClose={() => setRefusedNode(undefined)} />
+        )}
 
         {routingOpen && <SharedRoutingModal nodes={nodes} onClose={() => setRoutingOpen(false)} />}
 

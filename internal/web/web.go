@@ -348,6 +348,7 @@ const (
 	cadenceNodeTraffic   = "@every 5s"
 	cadenceOutboundSub   = "@every 5m"
 	cadenceReapOrphans   = "@every 5m"
+	cadenceNodePanelReap = "@every 5m"
 	cadenceRemoteRouting = "@every 5m"
 	cadenceXrayLogPrune  = "@every 10m"
 	cadenceCheckHash     = "@every 2m"
@@ -417,6 +418,11 @@ func (s *Server) startTask(restartXray bool, loc *time.Location) {
 	_, _ = s.cron.AddJob(cadenceOutboundSub, job.NewOutboundSubscriptionJob())
 
 	_, _ = s.cron.AddJob(cadenceReapOrphans, job.NewReapSyncOrphansJob())
+
+	// Also run at start: a restart can interrupt a disconnect.
+	panelReapJob := job.NewNodePanelReapJob()
+	_, _ = s.cron.AddJob(cadenceNodePanelReap, panelReapJob)
+	common.GoRecover("node-panel-reap", gateDatabaseJob(panelReapJob).Run)
 
 	// Warm permanent routing URLs immediately and refresh them outside the
 	// latency-sensitive subscription request path.

@@ -109,6 +109,12 @@ func allModels() []any {
 		&model.InboundMoveParticipantAction{},
 		&model.InboundMovePeer{},
 		&model.MasterRouting{},
+		&model.NodePanel{},
+		&model.NodePanelClient{},
+		&model.NodePanelAccount{},
+		&model.NodePanelHiddenInbound{},
+		&model.NodePanelConflict{},
+		&model.NodeClientRefusal{},
 	}
 }
 
@@ -357,6 +363,9 @@ func initModels() error {
 		return err
 	}
 	if err := ensureClientInboundOwnerGuard(); err != nil {
+		return err
+	}
+	if err := ensureNodePanelPruneGuard(); err != nil {
 		return err
 	}
 	return migrateSnapshotRevisions(db)
@@ -1735,7 +1744,7 @@ func runSeeders(isUsersEmpty bool) error {
 	}
 
 	if empty && isUsersEmpty {
-		seeders := []string{"UserPasswordHash", "ClientsTable", "InboundClientsArrayFix", "InboundClientTgIdFix2", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "FreedomFinalRulesPrivateEgressBlock", "UppercaseFreedomFinalRulesFix", "FreedomFinalRuleDelayFix", "InboundRealityFinalmaskTcpStrip", "ApiTokensHash", "LegacyProxySettingsCleanup", "SessionSecretRotation", "OutboundRemovedKeysFix", "FreedomDomainStrategyFix", "DNSOutboundLegacyKeysFix", "DNSOutboundQTypeZeroFix", "WireguardDomainStrategyFix", "XdnsFinalmaskNamesAddrsFix", "UDPHopClientMaskFix", "HostVerifyPeerCertByNameBoolFix", "HostMihomoX25519Reset", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted", "NodeDownNotified", "ResetIpLimitNoFail2ban", "ClientGroupNameTrim", "OwnerlessClientHwidPurge", "ClientForwardedPortsBackfill", "OutboundFlatServerFix", "OutboundMultiplexFix", "RefusedStreamValuesFix", "OutboundProtocolAliasFix", "DnsAllowRuleTagFix", "TunnelRenamedKeysFix", "RoutingScriptRemoved"}
+		seeders := []string{"UserPasswordHash", "ClientsTable", "InboundClientsArrayFix", "InboundClientTgIdFix2", "InboundClientSubIdFix", "FreedomFinalRulesReverseFix", "FreedomFinalRulesPrivateEgressBlock", "UppercaseFreedomFinalRulesFix", "FreedomFinalRuleDelayFix", "InboundRealityFinalmaskTcpStrip", "ApiTokensHash", "LegacyProxySettingsCleanup", "SessionSecretRotation", "OutboundRemovedKeysFix", "FreedomDomainStrategyFix", "DNSOutboundLegacyKeysFix", "DNSOutboundQTypeZeroFix", "WireguardDomainStrategyFix", "XdnsFinalmaskNamesAddrsFix", "UDPHopClientMaskFix", "HostVerifyPeerCertByNameBoolFix", "HostMihomoX25519Reset", "WireguardPeersToClients", "MtprotoSecretsToClients", "NodeInboundsAdopted", "NodeDownNotified", "ResetIpLimitNoFail2ban", "ClientGroupNameTrim", "OwnerlessClientHwidPurge", "ClientForwardedPortsBackfill", "OutboundFlatServerFix", "OutboundMultiplexFix", "RefusedStreamValuesFix", "OutboundProtocolAliasFix", "DnsAllowRuleTagFix", "TunnelRenamedKeysFix", "RoutingScriptRemoved", nodePanelSeeder}
 		for _, name := range seeders {
 			if err := db.Create(&model.HistoryOfSeeders{SeederName: name}).Error; err != nil {
 				return err
@@ -2022,6 +2031,11 @@ func runSeeders(isUsersEmpty bool) error {
 	// client (which preserves the secret) before the inbound-level copy is
 	// dropped from every mtproto inbound.
 	if err := stripMtprotoInboundSecrets(); err != nil {
+		return err
+	}
+
+	// Self-gated on its own history row.
+	if err := seedNodePanels(); err != nil {
 		return err
 	}
 

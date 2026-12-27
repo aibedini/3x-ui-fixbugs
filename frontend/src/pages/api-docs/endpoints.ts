@@ -1672,6 +1672,13 @@ export const sections: readonly Section[] = [
             desc: 'CSV group names, matched case-insensitively after trimming. Values are ORed.',
             optional: true,
           },
+          {
+            name: 'panel',
+            in: 'query',
+            type: 'string',
+            desc: 'Connected panel IDs as CSV; "none" matches clients of no panel.',
+            optional: true,
+          },
         ],
         responseSchema: 'ClientPageResponse',
       },
@@ -2868,6 +2875,115 @@ export const sections: readonly Section[] = [
           'Replace a node\u2019s connection details. apiToken is write-only: omit it or send an empty string to keep the stored token; set clearApiToken=true to clear it.',
         params: [{ name: 'id', in: 'path', type: 'number', desc: 'Node ID.' }],
         body: '{\n  "name": "de-fra-1",\n  "remark": "",\n  "scheme": "https",\n  "address": "node1.example.com",\n  "port": 2053,\n  "basePath": "/",\n  "apiToken": "",\n  "clearApiToken": false,\n  "enable": true,\n  "allowPrivateAddress": false\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/nodes/panels',
+        summary:
+          'Panels that use this server as a node, with their clients, online count and usage here.',
+        responseSchema: 'NodePanelView',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/panels/rename/:id',
+        summary: 'Rename a connected panel. The panel uses the name to suggest new client names.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' }],
+        body: '{\n  "name": "office"\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/panels/setEnable/:id',
+        summary:
+          'Disconnect a panel, which removes the clients only it has here, or let it connect again.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' }],
+        body: '{\n  "enable": false\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/panels/del/:id',
+        summary: 'Forget a disconnected panel. Its next request registers it again.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' }],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/nodes/panels/clients/:id',
+        summary: 'One page of the clients a connected panel has on this server.',
+        params: [
+          { name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' },
+          { name: 'page', in: 'query', type: 'number', desc: '1-indexed page.', optional: true },
+          {
+            name: 'pageSize',
+            in: 'query',
+            type: 'number',
+            desc: 'Rows per page, at most 100.',
+            optional: true,
+          },
+          {
+            name: 'search',
+            in: 'query',
+            type: 'string',
+            desc: 'Part of a client name.',
+            optional: true,
+          },
+        ],
+        responseSchema: 'NodePanelClientPage',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/nodes/panels/conflicts/:id',
+        summary: 'Clients of a connected panel that were not added, with the reason.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' }],
+        responseSchema: 'NodePanelConflict',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/panels/assign',
+        summary:
+          'Give clients on this server to one connected panel, or to none with panelId 0. No client is removed.',
+        body: '{\n  "emails": ["alice"],\n  "panelId": 1\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/panel/declare',
+        summary:
+          'Node sync: the calling panel lists its own clients here with a digest of each secret.',
+        body: '{\n  "epoch": 1,\n  "clients": [{ "email": "alice", "inbounds": [{ "tag": "in-443", "credential": "sha256-hex" }] }]\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/nodes/panel/refusals',
+        summary: 'Node sync: clients of the calling panel that this server did not add.',
+        responseSchema: 'NodePanelConflict',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/panel/refusals/clear',
+        summary: 'Node sync: decide these clients of the calling panel again.',
+        body: '{\n  "emails": ["alice"]\n}',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/nodes/refusals',
+        summary:
+          'Clients of this panel that a node did not add, with the reason and a free new name for each.',
+        responseSchema: 'ClientRefusal',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/refusals/rename',
+        summary:
+          'Rename refused clients and send them to the node again. Returns the ones that could not be renamed.',
+        body: '{\n  "nodeId": 1,\n  "items": [{ "email": "alice", "newEmail": "alice-office" }]\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/nodes/refusals/retry/:id',
+        summary: 'Put the refused clients of a node back and ask it to decide them again.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Node ID.' }],
       },
       {
         method: 'POST',

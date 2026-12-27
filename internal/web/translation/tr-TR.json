@@ -1232,7 +1232,13 @@
       "fieldLimitHwid": "HWID limiti",
       "fieldAdTag": "Reklam etiketi",
       "fieldGroup": "Grup",
-      "changes": "Değişiklikler"
+      "changes": "Değişiklikler",
+      "panel": "Panel",
+      "noPanel": "Panel yok",
+      "setPanel": "Panel ata",
+      "setPanelTitle": "{count} istemci için panel ata",
+      "setPanelHint": "Seçtiğiniz panel bu istemcileri bu sunucuda yönetir. Hiçbir istemci silinmez.",
+      "panelSet": "Panel atandı."
     },
     "groups": {
       "name": "İsim",
@@ -1498,6 +1504,62 @@
           "verificationOnly": "Verification only",
           "bound": "Bound"
         }
+      },
+      "attachAll": "Tüm istemcilerime bu düğüme erişim ver",
+      "attachAllHint": "Şimdikiler ve sonradan ekleyeceğiniz her istemci.",
+      "cutByNode": "Düğüm bağlantıyı kesti",
+      "panels": {
+        "tabNodes": "Düğümler",
+        "tab": "Bağlı paneller",
+        "intro": "Bu paneller bu sunucuyu düğüm olarak kullanıyor. Birini kapatırsanız yalnızca ona ait istemciler silinir.",
+        "empty": "Bu sunucuyu henüz başka bir panel kullanmıyor. Bağlamak için:",
+        "stepToken": "Burada bir API belirteci oluşturun.",
+        "stepAdd": "Diğer panelde Düğümler sayfasını açın, Düğüm Ekle seçeneğiyle bu sunucunun adresini ve belirteci girin.",
+        "openTokens": "API belirteçlerini aç",
+        "lastSeen": "Son görülme",
+        "status": {
+          "online": "Çevrimiçi",
+          "offline": "Çevrimdışı",
+          "disconnected": "Kapalı"
+        },
+        "offTitle": "{name} kapatılsın mı?",
+        "offBody": "{count} istemci bu sunucudan silinir ve erişimi hemen kaybeder. Diğer panellerde de olanlar kalır. Daha sonra yeniden açabilirsiniz.",
+        "offConfirm": "Kapat",
+        "switchedOff": "{name} kapatıldı. Silinen istemci: {count}.",
+        "deleteTitle": "{name} listeden kaldırılsın mı?",
+        "deleteBody": "Bağlanır bağlanmaz açık olarak yeniden listelenir. Dışarıda kalması için kapalı bırakın.",
+        "rename": "Yeniden adlandır",
+        "renameHint": "Ad burada gösterilir ve o panele yeni istemci adı önerirken kullanılır.",
+        "panelName": "Panel adı",
+        "nameTaken": "Bu ad başka bir bağlı panelde kullanılıyor.",
+        "notAdded": "Eklenmeyen: {count}",
+        "notAddedTitle": "{name} panelinin eklenmeyen istemcileri",
+        "notAddedIntro": "Bu sunucudaki her istemci adı benzersiz olmalıdır. {name} yöneticisi bunları görür ve adlarını değiştirebilir; ardından otomatik eklenirler.",
+        "reasonByPanel": "Bu ad burada başka bir panelin istemcisinde kullanılıyor.",
+        "reasonOnNode": "Bu ad bu sunucunun bir istemcisinde kullanılıyor.",
+        "reasonAddress": "Tünel adresi bu sunucuda zaten kullanılıyor.",
+        "inbounds": "Gelen bağlantılar",
+        "lastOnline": "Son çevrimiçi",
+        "searchClients": "İstemci ara",
+        "noClients": "Henüz istemci yok.",
+        "showClients": "İstemcileri göster",
+        "showInClients": "İstemciler’de göster"
+      },
+      "refused": {
+        "refusedTitle": "{name} düğümüne eklenmeyen istemciler",
+        "refusedIntro": "{name} her istemci için benzersiz ad ister. Bu istemcileri yeniden adlandırın, otomatik eklenirler.",
+        "renameKeeps": "Abonelik bağlantısı, kota ve kullanılan trafik aynı kalır. Yalnızca yapılandırmalarda görünen istemci adı değişir.",
+        "allAdded": "Tüm istemciler eklendi.",
+        "newName": "{name} için yeni ad",
+        "renameAndAdd": "Yeniden adlandır ve ekle",
+        "renameAll": "Tümünü yeniden adlandır",
+        "retry": "Tekrar dene",
+        "show": "Göster",
+        "notAddedTitle": "Düğüme eklenmedi",
+        "savedByPanel": "“{client}” adı {name} üzerinde başka bir panelin istemcisinde kullanılıyor. Yeniden adlandırın, otomatik eklenir.",
+        "savedOnNode": "“{client}” adı {name} düğümünün kendi istemcisinde kullanılıyor. Yeniden adlandırın, otomatik eklenir.",
+        "savedAddress": "“{client}” istemcisinin tünel adresi {name} üzerinde kullanılıyor. Adresi değiştirin, otomatik eklenir.",
+        "bulkResult": "{added} eklendi, {refused} adları yüzünden eklenmedi"
       }
     },
     "settings": {

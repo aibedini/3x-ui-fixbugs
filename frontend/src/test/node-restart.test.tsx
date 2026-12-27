@@ -2,6 +2,7 @@ import { ConfigProvider } from 'antd';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { MemoryRouter } from 'react-router';
 import NodesPage from '@/pages/nodes/NodesPage';
 import { HttpUtil, Msg } from '@/utils';
 import type { NodeRecord } from '@/schemas/node';
@@ -44,7 +45,9 @@ describe('remote node restart', () => {
       .mockResolvedValue({ success: true, msg: '', obj: null });
     renderWithProviders(
       <ConfigProvider theme={{ token: { motion: false } }}>
-        <NodesPage />
+        <MemoryRouter>
+          <NodesPage />
+        </MemoryRouter>
       </ConfigProvider>,
     );
     let dialog = await openRestart('Restart Xray');
@@ -82,7 +85,9 @@ describe('remote node restart', () => {
     );
     renderWithProviders(
       <ConfigProvider theme={{ token: { motion: false } }}>
-        <NodesPage />
+        <MemoryRouter>
+          <NodesPage />
+        </MemoryRouter>
       </ConfigProvider>,
     );
     const dialog = await openRestart('Restart Panel');
@@ -105,7 +110,9 @@ describe('remote node restart', () => {
     ];
     const view = renderWithProviders(
       <ConfigProvider theme={{ token: { motion: false } }}>
-        <NodesPage />
+        <MemoryRouter>
+          <NodesPage />
+        </MemoryRouter>
       </ConfigProvider>,
     );
     expect(screen.queryByRole('button', { name: /^more$/i })).toBeNull();
@@ -113,7 +120,9 @@ describe('remote node restart', () => {
     state.nodes = [{ id: 7, name: 'disabled', enable: false }];
     renderWithProviders(
       <ConfigProvider theme={{ token: { motion: false } }}>
-        <NodesPage />
+        <MemoryRouter>
+          <NodesPage />
+        </MemoryRouter>
       </ConfigProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: /^more$/i }));

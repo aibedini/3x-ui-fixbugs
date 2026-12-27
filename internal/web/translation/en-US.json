@@ -1232,7 +1232,13 @@
       "fieldLimitHwid": "HWID limit",
       "fieldAdTag": "Ad tag",
       "fieldGroup": "Group",
-      "changes": "Changes"
+      "changes": "Changes",
+      "panel": "Panel",
+      "noPanel": "No panel",
+      "setPanel": "Set panel",
+      "setPanelTitle": "Set panel for {count} clients",
+      "setPanelHint": "The panel you choose manages these clients on this server. No client is removed.",
+      "panelSet": "Panel set."
     },
     "groups": {
       "name": "Name",
@@ -1628,6 +1634,62 @@
           "verificationOnly": "Verification only",
           "bound": "Bound"
         }
+      },
+      "attachAll": "Give all my clients access to this node",
+      "attachAllHint": "Now and every client you add later.",
+      "cutByNode": "Disconnected by the node",
+      "panels": {
+        "tabNodes": "Nodes",
+        "tab": "Connected panels",
+        "intro": "These panels use this server as their node. Switch one off and only the clients it alone has are removed.",
+        "empty": "No other panel uses this server yet. To connect one:",
+        "stepToken": "Create an API token here.",
+        "stepAdd": "In the other panel, open Nodes, choose Add Node and enter the address of this server and the token.",
+        "openTokens": "Open API tokens",
+        "lastSeen": "Last seen",
+        "status": {
+          "online": "Online",
+          "offline": "Offline",
+          "disconnected": "Switched off"
+        },
+        "offTitle": "Switch off {name}?",
+        "offBody": "{count} clients are removed from this server and lose access right away. Clients that other panels also have stay. You can switch it on again later.",
+        "offConfirm": "Switch off",
+        "switchedOff": "{name} switched off. Clients removed: {count}.",
+        "deleteTitle": "Remove {name} from this list?",
+        "deleteBody": "It is listed again, switched on, as soon as it connects. Keep it switched off to keep it out.",
+        "rename": "Rename",
+        "renameHint": "The name is shown here and used to suggest new client names to that panel.",
+        "panelName": "Panel name",
+        "nameTaken": "Another connected panel already has this name.",
+        "notAdded": "Not added: {count}",
+        "notAddedTitle": "Clients of {name} that were not added",
+        "notAddedIntro": "Each client name on this server must be unique. The admin of {name} is shown these and can rename them; they are added automatically after that.",
+        "reasonByPanel": "The name is already used here by a client of another panel.",
+        "reasonOnNode": "The name is already used by a client of this server.",
+        "reasonAddress": "The tunnel address is already used on this server.",
+        "inbounds": "Inbounds",
+        "lastOnline": "Last online",
+        "searchClients": "Search clients",
+        "noClients": "No clients yet.",
+        "showClients": "Show clients",
+        "showInClients": "Show in Clients"
+      },
+      "refused": {
+        "refusedTitle": "Clients not added to {name}",
+        "refusedIntro": "{name} needs a unique name for each client. Rename these clients and they are added automatically.",
+        "renameKeeps": "The subscription link, quota and used traffic stay the same. Only the client's name, shown in their configs, changes.",
+        "allAdded": "All clients are added.",
+        "newName": "New name for {name}",
+        "renameAndAdd": "Rename and add",
+        "renameAll": "Rename all",
+        "retry": "Try again",
+        "show": "Show",
+        "notAddedTitle": "Not added to the node",
+        "savedByPanel": "The name “{client}” is already used on {name} by a client of another panel. Rename this client and it is added automatically.",
+        "savedOnNode": "The name “{client}” is already used by a client of {name} itself. Rename this client and it is added automatically.",
+        "savedAddress": "The tunnel address of “{client}” is already used on {name}. Change its address and it is added automatically.",
+        "bulkResult": "{added} added, {refused} not added because of their names"
       }
     },
     "settings": {

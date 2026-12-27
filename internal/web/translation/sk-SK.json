@@ -1232,7 +1232,13 @@
       "fieldLimitHwid": "Limit HWID",
       "fieldAdTag": "Reklamný štítok",
       "fieldGroup": "Skupina",
-      "changes": "Zmeny"
+      "changes": "Zmeny",
+      "panel": "Panel",
+      "noPanel": "Bez panelu",
+      "setPanel": "Nastaviť panel",
+      "setPanelTitle": "Nastaviť panel pre klientov: {count}",
+      "setPanelHint": "Vybraný panel spravuje týchto klientov na tomto serveri. Žiadny klient sa neodstráni.",
+      "panelSet": "Panel nastavený."
     },
     "groups": {
       "name": "Názov",
@@ -1628,6 +1634,62 @@
           "verificationOnly": "Verification only",
           "bound": "Bound"
         }
+      },
+      "attachAll": "Dať všetkým mojim klientom prístup k tomuto uzlu",
+      "attachAllHint": "Teraz aj každému klientovi, ktorého pridáte neskôr.",
+      "cutByNode": "Odpojené uzlom",
+      "panels": {
+        "tabNodes": "Uzly",
+        "tab": "Pripojené panely",
+        "intro": "Tieto panely používajú tento server ako uzol. Po vypnutí panelu sa odstránia len klienti, ktorých má iba on.",
+        "empty": "Tento server zatiaľ nepoužíva žiadny iný panel. Ako pripojiť:",
+        "stepToken": "Vytvorte tu API token.",
+        "stepAdd": "V druhom paneli otvorte Uzly, zvoľte Pridať uzol a zadajte adresu tohto servera a token.",
+        "openTokens": "Otvoriť API tokeny",
+        "lastSeen": "Naposledy videný",
+        "status": {
+          "online": "Online",
+          "offline": "Offline",
+          "disconnected": "Vypnutý"
+        },
+        "offTitle": "Vypnúť {name}?",
+        "offBody": "Z tohto servera sa odstráni klientov: {count}. Okamžite stratia prístup. Klienti, ktorých majú aj iné panely, zostanú. Panel môžete neskôr znova zapnúť.",
+        "offConfirm": "Vypnúť",
+        "switchedOff": "{name} vypnutý. Odstránení klienti: {count}.",
+        "deleteTitle": "Odstrániť {name} zo zoznamu?",
+        "deleteBody": "Po pripojení sa znova zobrazí ako zapnutý. Ak ho nechcete pustiť, nechajte ho vypnutý.",
+        "rename": "Premenovať",
+        "renameHint": "Názov sa zobrazuje tu a používa sa pri návrhu nových mien klientov pre daný panel.",
+        "panelName": "Názov panela",
+        "nameTaken": "Tento názov už má iný pripojený panel.",
+        "notAdded": "Nepridané: {count}",
+        "notAddedTitle": "Klienti panela {name}, ktorí neboli pridaní",
+        "notAddedIntro": "Každé meno klienta na tomto serveri musí byť jedinečné. Správca panela {name} ich vidí a môže ich premenovať; potom sa pridajú automaticky.",
+        "reasonByPanel": "Toto meno tu už používa klient iného panela.",
+        "reasonOnNode": "Toto meno už používa klient tohto servera.",
+        "reasonAddress": "Adresa tunela sa na tomto serveri už používa.",
+        "inbounds": "Inboundy",
+        "lastOnline": "Naposledy online",
+        "searchClients": "Hľadať klientov",
+        "noClients": "Zatiaľ žiadni klienti.",
+        "showClients": "Zobraziť klientov",
+        "showInClients": "Zobraziť v Klientoch"
+      },
+      "refused": {
+        "refusedTitle": "Klienti nepridaní do {name}",
+        "refusedIntro": "{name} vyžaduje jedinečné meno pre každého klienta. Premenujte ich a pridajú sa automaticky.",
+        "renameKeeps": "Odkaz na odber, kvóta a spotreba zostávajú. Mení sa iba meno klienta v jeho konfiguráciách.",
+        "allAdded": "Všetci klienti sú pridaní.",
+        "newName": "Nové meno pre {name}",
+        "renameAndAdd": "Premenovať a pridať",
+        "renameAll": "Premenovať všetkých",
+        "retry": "Skúsiť znova",
+        "show": "Zobraziť",
+        "notAddedTitle": "Nepridané do uzla",
+        "savedByPanel": "Meno „{client}“ na {name} už používa klient iného panela. Premenujte ho a pridá sa automaticky.",
+        "savedOnNode": "Meno „{client}“ už používa vlastný klient uzla {name}. Premenujte ho a pridá sa automaticky.",
+        "savedAddress": "Adresa tunela klienta „{client}“ sa na {name} už používa. Zmeňte ju a pridá sa automaticky.",
+        "bulkResult": "Pridané: {added}, nepridané pre mená: {refused}"
       }
     },
     "settings": {

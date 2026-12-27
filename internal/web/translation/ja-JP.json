@@ -1232,7 +1232,13 @@
       "fieldLimitHwid": "HWID 上限",
       "fieldAdTag": "広告タグ",
       "fieldGroup": "グループ",
-      "changes": "変更"
+      "changes": "変更",
+      "panel": "パネル",
+      "noPanel": "パネルなし",
+      "setPanel": "パネルを設定",
+      "setPanelTitle": "{count} 件のクライアントのパネルを設定",
+      "setPanelHint": "選んだパネルがこのサーバー上のこれらのクライアントを管理します。クライアントは削除されません。",
+      "panelSet": "パネルを設定しました。"
     },
     "groups": {
       "name": "名前",
@@ -1498,6 +1504,62 @@
           "verificationOnly": "Verification only",
           "bound": "Bound"
         }
+      },
+      "attachAll": "自分の全クライアントにこのノードへのアクセスを許可",
+      "attachAllHint": "現在のクライアントと今後追加するすべてのクライアント。",
+      "cutByNode": "ノードにより切断されました",
+      "panels": {
+        "tabNodes": "ノード",
+        "tab": "接続中のパネル",
+        "intro": "これらのパネルはこのサーバーをノードとして使っています。オフにすると、そのパネルだけが持つクライアントのみ削除されます。",
+        "empty": "このサーバーを使っている他のパネルはまだありません。接続するには：",
+        "stepToken": "ここで API トークンを作成します。",
+        "stepAdd": "もう一方のパネルで「ノード」を開き、「ノードを追加」でこのサーバーのアドレスとトークンを入力します。",
+        "openTokens": "API トークンを開く",
+        "lastSeen": "最終接続",
+        "status": {
+          "online": "オンライン",
+          "offline": "オフライン",
+          "disconnected": "オフ"
+        },
+        "offTitle": "{name} をオフにしますか？",
+        "offBody": "{count} 件のクライアントがこのサーバーから削除され、すぐに利用できなくなります。他のパネルにもあるクライアントは残ります。後で再びオンにできます。",
+        "offConfirm": "オフにする",
+        "switchedOff": "{name} をオフにしました。削除したクライアント：{count}。",
+        "deleteTitle": "{name} を一覧から削除しますか？",
+        "deleteBody": "再び接続するとオンの状態で一覧に戻ります。接続させたくない場合はオフのままにしてください。",
+        "rename": "名前を変更",
+        "renameHint": "この名前はここに表示され、そのパネルに新しいクライアント名を提案する際に使われます。",
+        "panelName": "パネル名",
+        "nameTaken": "別の接続パネルがこの名前を使っています。",
+        "notAdded": "未追加：{count}",
+        "notAddedTitle": "追加されなかった {name} のクライアント",
+        "notAddedIntro": "このサーバー上のクライアント名は一意である必要があります。{name} の管理者にはこれらが表示され、名前を変更すると自動的に追加されます。",
+        "reasonByPanel": "この名前は別のパネルのクライアントが使用中です。",
+        "reasonOnNode": "この名前はこのサーバーのクライアントが使用中です。",
+        "reasonAddress": "トンネルアドレスはこのサーバーですでに使用されています。",
+        "inbounds": "インバウンド",
+        "lastOnline": "最終オンライン",
+        "searchClients": "クライアントを検索",
+        "noClients": "クライアントはまだありません。",
+        "showClients": "クライアントを表示",
+        "showInClients": "クライアント画面で表示"
+      },
+      "refused": {
+        "refusedTitle": "{name} に追加されなかったクライアント",
+        "refusedIntro": "{name} では各クライアントに一意の名前が必要です。名前を変更すると自動的に追加されます。",
+        "renameKeeps": "サブスクリプションリンク、割り当て、使用量は変わりません。設定に表示されるクライアント名だけが変わります。",
+        "allAdded": "すべてのクライアントが追加されました。",
+        "newName": "{name} の新しい名前",
+        "renameAndAdd": "名前を変更して追加",
+        "renameAll": "すべて名前を変更",
+        "retry": "再試行",
+        "show": "表示",
+        "notAddedTitle": "ノードに追加されませんでした",
+        "savedByPanel": "「{client}」という名前は {name} で別のパネルのクライアントが使用中です。名前を変更すると自動的に追加されます。",
+        "savedOnNode": "「{client}」という名前は {name} 自身のクライアントが使用中です。名前を変更すると自動的に追加されます。",
+        "savedAddress": "「{client}」のトンネルアドレスは {name} で使用中です。アドレスを変更すると自動的に追加されます。",
+        "bulkResult": "{added} 件追加、{refused} 件は名前の問題で未追加"
       }
     },
     "settings": {

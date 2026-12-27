@@ -1232,7 +1232,13 @@
       "fieldLimitHwid": "HWID 上限",
       "fieldAdTag": "广告标签",
       "fieldGroup": "分组",
-      "changes": "变更"
+      "changes": "变更",
+      "panel": "面板",
+      "noPanel": "无面板",
+      "setPanel": "设置面板",
+      "setPanelTitle": "为 {count} 个客户端设置面板",
+      "setPanelHint": "所选面板将在本服务器上管理这些客户端。不会删除任何客户端。",
+      "panelSet": "面板已设置。"
     },
     "groups": {
       "name": "名称",
@@ -1498,6 +1504,62 @@
           "verificationOnly": "Verification only",
           "bound": "Bound"
         }
+      },
+      "attachAll": "让我的所有客户端都可使用此节点",
+      "attachAllHint": "包括现在和以后添加的所有客户端。",
+      "cutByNode": "已被节点断开",
+      "panels": {
+        "tabNodes": "节点",
+        "tab": "已连接的面板",
+        "intro": "这些面板将本服务器用作节点。关闭某个面板时，仅删除只属于它的客户端。",
+        "empty": "还没有其他面板使用本服务器。连接方法：",
+        "stepToken": "在此创建 API 令牌。",
+        "stepAdd": "在另一个面板中打开“节点”，选择“添加节点”，输入本服务器地址和令牌。",
+        "openTokens": "打开 API 令牌",
+        "lastSeen": "最后连接",
+        "status": {
+          "online": "在线",
+          "offline": "离线",
+          "disconnected": "已关闭"
+        },
+        "offTitle": "关闭 {name}？",
+        "offBody": "将从本服务器删除 {count} 个客户端，它们会立即失去访问权限。其他面板也拥有的客户端保留。之后可以重新开启。",
+        "offConfirm": "关闭",
+        "switchedOff": "已关闭 {name}。删除的客户端：{count}。",
+        "deleteTitle": "将 {name} 从列表中移除？",
+        "deleteBody": "它再次连接时会以开启状态重新出现。若要阻止它，请保持关闭。",
+        "rename": "重命名",
+        "renameHint": "该名称显示在此处，并用于向该面板建议新的客户端名称。",
+        "panelName": "面板名称",
+        "nameTaken": "已有其他已连接面板使用此名称。",
+        "notAdded": "未添加：{count}",
+        "notAddedTitle": "{name} 中未添加的客户端",
+        "notAddedIntro": "本服务器上的客户端名称必须唯一。{name} 的管理员会看到这些客户端并可重命名，之后会自动添加。",
+        "reasonByPanel": "此名称已被其他面板的客户端使用。",
+        "reasonOnNode": "此名称已被本服务器的客户端使用。",
+        "reasonAddress": "隧道地址在本服务器上已被使用。",
+        "inbounds": "入站",
+        "lastOnline": "最后在线",
+        "searchClients": "搜索客户端",
+        "noClients": "暂无客户端。",
+        "showClients": "显示客户端",
+        "showInClients": "在客户端页面查看"
+      },
+      "refused": {
+        "refusedTitle": "未添加到 {name} 的客户端",
+        "refusedIntro": "{name} 要求每个客户端名称唯一。重命名这些客户端后会自动添加。",
+        "renameKeeps": "订阅链接、配额和已用流量保持不变。仅配置中显示的客户端名称改变。",
+        "allAdded": "所有客户端均已添加。",
+        "newName": "{name} 的新名称",
+        "renameAndAdd": "重命名并添加",
+        "renameAll": "全部重命名",
+        "retry": "重试",
+        "show": "查看",
+        "notAddedTitle": "未添加到节点",
+        "savedByPanel": "名称“{client}”在 {name} 上已被其他面板的客户端使用。重命名后会自动添加。",
+        "savedOnNode": "名称“{client}”已被 {name} 自身的客户端使用。重命名后会自动添加。",
+        "savedAddress": "“{client}”的隧道地址在 {name} 上已被使用。更改地址后会自动添加。",
+        "bulkResult": "已添加 {added} 个，{refused} 个因名称问题未添加"
       }
     },
     "settings": {

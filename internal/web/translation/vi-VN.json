@@ -1232,7 +1232,13 @@
       "fieldLimitHwid": "Hạn mức HWID",
       "fieldAdTag": "Nhãn quảng cáo",
       "fieldGroup": "Nhóm",
-      "changes": "Thay đổi"
+      "changes": "Thay đổi",
+      "panel": "Panel",
+      "noPanel": "Không có panel",
+      "setPanel": "Gán panel",
+      "setPanelTitle": "Gán panel cho {count} client",
+      "setPanelHint": "Panel bạn chọn sẽ quản lý các client này trên máy chủ này. Không client nào bị xóa.",
+      "panelSet": "Đã gán panel."
     },
     "groups": {
       "name": "Tên",
@@ -1498,6 +1504,62 @@
           "verificationOnly": "Verification only",
           "bound": "Bound"
         }
+      },
+      "attachAll": "Cho tất cả client của tôi truy cập node này",
+      "attachAllHint": "Hiện tại và mọi client bạn thêm sau này.",
+      "cutByNode": "Bị node ngắt kết nối",
+      "panels": {
+        "tabNodes": "Node",
+        "tab": "Panel đã kết nối",
+        "intro": "Các panel này dùng máy chủ này làm node. Khi tắt một panel, chỉ các client riêng của nó bị xóa.",
+        "empty": "Chưa có panel nào khác dùng máy chủ này. Để kết nối:",
+        "stepToken": "Tạo token API tại đây.",
+        "stepAdd": "Ở panel kia, mở Node, chọn Thêm node rồi nhập địa chỉ máy chủ này và token.",
+        "openTokens": "Mở token API",
+        "lastSeen": "Lần cuối thấy",
+        "status": {
+          "online": "Trực tuyến",
+          "offline": "Ngoại tuyến",
+          "disconnected": "Đã tắt"
+        },
+        "offTitle": "Tắt {name}?",
+        "offBody": "{count} client bị xóa khỏi máy chủ này và mất quyền truy cập ngay. Client mà panel khác cũng có vẫn giữ lại. Bạn có thể bật lại sau.",
+        "offConfirm": "Tắt",
+        "switchedOff": "Đã tắt {name}. Số client đã xóa: {count}.",
+        "deleteTitle": "Xóa {name} khỏi danh sách?",
+        "deleteBody": "Panel sẽ xuất hiện lại ở trạng thái bật ngay khi kết nối. Hãy để tắt nếu muốn chặn.",
+        "rename": "Đổi tên",
+        "renameHint": "Tên hiển thị ở đây và dùng để gợi ý tên client mới cho panel đó.",
+        "panelName": "Tên panel",
+        "nameTaken": "Panel khác đã dùng tên này.",
+        "notAdded": "Chưa thêm: {count}",
+        "notAddedTitle": "Client của {name} chưa được thêm",
+        "notAddedIntro": "Tên client trên máy chủ này phải là duy nhất. Quản trị viên của {name} sẽ thấy danh sách này và có thể đổi tên; sau đó chúng được thêm tự động.",
+        "reasonByPanel": "Tên đã được client của panel khác dùng ở đây.",
+        "reasonOnNode": "Tên đã được một client của máy chủ này dùng.",
+        "reasonAddress": "Địa chỉ tunnel đã được dùng trên máy chủ này.",
+        "inbounds": "Inbound",
+        "lastOnline": "Trực tuyến lần cuối",
+        "searchClients": "Tìm client",
+        "noClients": "Chưa có client.",
+        "showClients": "Hiện client",
+        "showInClients": "Xem trong Client"
+      },
+      "refused": {
+        "refusedTitle": "Client chưa được thêm vào {name}",
+        "refusedIntro": "{name} cần tên duy nhất cho mỗi client. Đổi tên các client này để chúng được thêm tự động.",
+        "renameKeeps": "Liên kết đăng ký, hạn mức và lưu lượng đã dùng giữ nguyên. Chỉ tên client hiển thị trong cấu hình thay đổi.",
+        "allAdded": "Tất cả client đã được thêm.",
+        "newName": "Tên mới cho {name}",
+        "renameAndAdd": "Đổi tên và thêm",
+        "renameAll": "Đổi tên tất cả",
+        "retry": "Thử lại",
+        "show": "Hiển thị",
+        "notAddedTitle": "Chưa thêm vào node",
+        "savedByPanel": "Tên “{client}” đã được client của panel khác dùng trên {name}. Đổi tên để được thêm tự động.",
+        "savedOnNode": "Tên “{client}” đã được client của chính {name} dùng. Đổi tên để được thêm tự động.",
+        "savedAddress": "Địa chỉ tunnel của “{client}” đã được dùng trên {name}. Đổi địa chỉ để được thêm tự động.",
+        "bulkResult": "Đã thêm {added}, {refused} chưa thêm vì tên"
       }
     },
     "settings": {

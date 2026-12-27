@@ -23,6 +23,7 @@ import (
 type NodeController struct {
 	nodeService  service.NodeService
 	panelService panel.PanelService
+	nodePanels   service.NodePanelService
 	xrayService  service.XrayService
 	localStatus  func() *service.Status
 }
@@ -43,6 +44,8 @@ func (a *NodeController) initRouter(g *gin.RouterGroup) {
 	g.POST("/update/:id", a.update)
 	g.POST("/del/:id", a.del)
 	g.POST("/setEnable/:id", a.setEnable)
+
+	a.initPanelRoutes(g)
 
 	g.POST("/test", a.test)
 	g.POST("/certFingerprint", a.certFingerprint)

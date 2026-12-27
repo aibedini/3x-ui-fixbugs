@@ -41,6 +41,7 @@ func parseInboundIdsQuery(raw string) []int {
 }
 
 type ClientController struct {
+	nodePanels     service.NodePanelService
 	clientService  service.ClientService
 	inboundService service.InboundService
 	xrayService    service.XrayService
@@ -192,7 +193,13 @@ func (a *ClientController) get(c *gin.Context) {
 		return
 	}
 	if c.Request.URL.Query().Has("deleteBinding") && c.GetHeader(wirecodec.MasterPushHeader) == "1" {
-		id, version, err := a.clientService.BindNodeClientDelete(c.Request.Context(), email, c.Query("deleteBinding"))
+		var id int
+		var version string
+		var err error
+		// A client this panel may not see is absent to it.
+		if viewOf(c).Has(email) {
+			id, version, err = a.clientService.BindNodeClientDelete(c.Request.Context(), email, c.Query("deleteBinding"))
+		}
 		result := gin.H{"deleteRecordId": id, "deleteVersion": version}
 		bindingState := ""
 		if errors.Is(err, service.ErrNodeDeleteOriginalUnknown) {
@@ -308,6 +315,10 @@ func (a *ClientController) create(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	claim, done := a.admitAdd(c, payload.Client, payload.InboundIds)
+	if done {
+		return
+	}
 	clientSvc := a.clientService.TrackNodeApplies()
 	clientSvc.FromNodeSync = isMasterPush(c)
 	clientSvc.MasterGuid = masterPushGuid(c)
@@ -315,6 +326,9 @@ func (a *ClientController) create(c *gin.Context) {
 		clientSvc.WriteOrigin = service.ClientWriteOriginLocalOperator
 	}
 	needRestart, err := clientSvc.CreateWithContext(c.Request.Context(), &a.inboundService, &payload)
+	if err == nil {
+		claim()
+	}
 	// Flagged before the error check: a partly-applied create leaves clients
 	// committed on the inbounds that succeeded, and those still need the restart.
 	if needRestart {
@@ -360,11 +374,19 @@ func (a *ClientController) update(c *gin.Context) {
 			return
 		}
 		updated, limitHwid, keys := runtime.ClientFromProto(pbReq.Client)
+		if a.admitUpdate(c, email, updated) {
+			return
+		}
 		needRestart, err = clientSvc.UpdateByEmailClient(&a.inboundService, email, updated, limitHwid, keys, inboundFilter...)
 	} else {
 		body, rerr := c.GetRawData()
 		if rerr != nil {
 			jsonMsg(c, I18nWeb(c, "somethingWentWrong"), rerr)
+			return
+		}
+		var sent model.Client
+		// A body this cannot read is refused by the update itself.
+		if json.Unmarshal(body, &sent) == nil && a.admitUpdate(c, email, sent) {
 			return
 		}
 		needRestart, err = clientSvc.UpdateByEmailJSON(&a.inboundService, email, body, inboundFilter...)
@@ -394,6 +416,9 @@ func (a *ClientController) update(c *gin.Context) {
 func (a *ClientController) delete(c *gin.Context) {
 	email, ok := clientEmailParam(c)
 	if !ok {
+		return
+	}
+	if a.release(c, email, nil) {
 		return
 	}
 	keepTraffic := c.Query("keepTraffic") == "1"
@@ -512,6 +537,9 @@ func (a *ClientController) retireReplica(c *gin.Context) {
 	}
 	if req.MasterGuid == "" {
 		req.MasterGuid = masterPushGuid(c)
+	}
+	if a.retired(c, req) {
+		return
 	}
 	downstreamPending, err := a.clientService.RetireManagedReplica(c.Request.Context(), req)
 	var conflict runtime.ReplicaRetireConflict
@@ -991,6 +1019,10 @@ func (a *ClientController) unattachedAudit(c *gin.Context) {
 
 func (a *ClientController) resetTrafficByEmail(c *gin.Context) {
 	email := c.Param("email")
+	if !viewOf(c).Has(email) {
+		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.resetInboundClientTrafficSuccess"), nil)
+		return
+	}
 	needRestart, err := a.clientService.ResetTrafficByEmail(&a.inboundService, email)
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
@@ -1031,6 +1063,11 @@ func (a *ClientController) getIps(c *gin.Context) {
 
 func (a *ClientController) clientIpsByGuid(c *gin.Context) {
 	data, err := a.inboundService.GetClientIpsByGuid()
+	if view := viewOf(c); view != nil {
+		for guid, byEmail := range data {
+			data[guid] = service.VisibleEntries(view, byEmail)
+		}
+	}
 	writeNodeObj(c, data, err, func() *nodepb.Envelope {
 		return &nodepb.Envelope{
 			Obj: &nodepb.Envelope_ClientIpsByGuid{
@@ -1093,7 +1130,7 @@ func (a *ClientController) setHwidBlocked(c *gin.Context) {
 }
 
 func (a *ClientController) onlines(c *gin.Context) {
-	data := a.inboundService.GetOnlineClients()
+	data := writable(c, a.inboundService.GetOnlineClients())
 	writeNodeObj(c, data, nil, func() *nodepb.Envelope {
 		return &nodepb.Envelope{
 			Obj: &nodepb.Envelope_StringList{
@@ -1105,6 +1142,9 @@ func (a *ClientController) onlines(c *gin.Context) {
 
 func (a *ClientController) onlinesByGuid(c *gin.Context) {
 	data := a.inboundService.GetOnlineClientsByGuid()
+	if view := viewOf(c); view != nil {
+		data = view.EmailsByGuid(data)
+	}
 	writeNodeObj(c, data, nil, func() *nodepb.Envelope {
 		return &nodepb.Envelope{
 			Obj: &nodepb.Envelope_StringListMap{
@@ -1127,6 +1167,9 @@ func (a *ClientController) activeInbounds(c *gin.Context) {
 
 func (a *ClientController) lastOnline(c *gin.Context) {
 	data, err := a.inboundService.GetClientsLastOnline()
+	if view := viewOf(c); view != nil {
+		data = service.VisibleEntries(view, data)
+	}
 	writeNodeObj(c, data, err, func() *nodepb.Envelope {
 		return &nodepb.Envelope{
 			Obj: &nodepb.Envelope_LastOnlineMap{
@@ -1210,6 +1253,9 @@ func (a *ClientController) detach(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
+	if len(body.InboundIds) > 0 && a.release(c, email, body.InboundIds) {
+		return
+	}
 	clientSvc := a.clientService.TrackNodeApplies()
 	needRestart, err := clientSvc.DetachByEmailMany(&a.inboundService, email, body.InboundIds)
 	// Flagged before the error check: a partly-applied detach already removed
@@ -1253,7 +1299,7 @@ func (a *ClientController) bulkResetTraffic(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
-	affected, needRestart, err := a.clientService.BulkResetTrafficWithRestart(&a.inboundService, req.Emails)
+	affected, needRestart, err := a.clientService.BulkResetTrafficWithRestart(&a.inboundService, writable(c, req.Emails))
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return

@@ -1232,7 +1232,13 @@
       "fieldLimitHwid": "Batas HWID",
       "fieldAdTag": "Tag iklan",
       "fieldGroup": "Grup",
-      "changes": "Perubahan"
+      "changes": "Perubahan",
+      "panel": "Panel",
+      "noPanel": "Tanpa panel",
+      "setPanel": "Tetapkan panel",
+      "setPanelTitle": "Tetapkan panel untuk {count} klien",
+      "setPanelHint": "Panel yang dipilih mengelola klien ini di server ini. Tidak ada klien yang dihapus.",
+      "panelSet": "Panel ditetapkan."
     },
     "groups": {
       "name": "Nama",
@@ -1498,6 +1504,62 @@
           "verificationOnly": "Verification only",
           "bound": "Bound"
         }
+      },
+      "attachAll": "Beri semua klien saya akses ke node ini",
+      "attachAllHint": "Sekarang dan setiap klien yang Anda tambahkan nanti.",
+      "cutByNode": "Diputus oleh node",
+      "panels": {
+        "tabNodes": "Node",
+        "tab": "Panel terhubung",
+        "intro": "Panel-panel ini memakai server ini sebagai node. Jika satu dimatikan, hanya klien miliknya sendiri yang dihapus.",
+        "empty": "Belum ada panel lain yang memakai server ini. Untuk menghubungkan:",
+        "stepToken": "Buat token API di sini.",
+        "stepAdd": "Di panel lain, buka Node, pilih Tambah Node, lalu masukkan alamat server ini dan token.",
+        "openTokens": "Buka token API",
+        "lastSeen": "Terakhir terlihat",
+        "status": {
+          "online": "Daring",
+          "offline": "Luring",
+          "disconnected": "Dimatikan"
+        },
+        "offTitle": "Matikan {name}?",
+        "offBody": "{count} klien dihapus dari server ini dan langsung kehilangan akses. Klien yang juga dimiliki panel lain tetap ada. Anda bisa menyalakannya lagi nanti.",
+        "offConfirm": "Matikan",
+        "switchedOff": "{name} dimatikan. Klien dihapus: {count}.",
+        "deleteTitle": "Hapus {name} dari daftar ini?",
+        "deleteBody": "Panel akan muncul lagi dalam keadaan menyala begitu terhubung. Biarkan mati agar tetap di luar.",
+        "rename": "Ganti nama",
+        "renameHint": "Nama ditampilkan di sini dan dipakai untuk menyarankan nama klien baru ke panel tersebut.",
+        "panelName": "Nama panel",
+        "nameTaken": "Panel terhubung lain sudah memakai nama ini.",
+        "notAdded": "Tidak ditambahkan: {count}",
+        "notAddedTitle": "Klien {name} yang tidak ditambahkan",
+        "notAddedIntro": "Setiap nama klien di server ini harus unik. Admin {name} melihatnya dan bisa mengganti nama; setelah itu otomatis ditambahkan.",
+        "reasonByPanel": "Nama sudah dipakai klien panel lain di sini.",
+        "reasonOnNode": "Nama sudah dipakai klien server ini.",
+        "reasonAddress": "Alamat tunnel sudah dipakai di server ini.",
+        "inbounds": "Inbound",
+        "lastOnline": "Terakhir daring",
+        "searchClients": "Cari klien",
+        "noClients": "Belum ada klien.",
+        "showClients": "Tampilkan klien",
+        "showInClients": "Lihat di Klien"
+      },
+      "refused": {
+        "refusedTitle": "Klien yang tidak ditambahkan ke {name}",
+        "refusedIntro": "{name} memerlukan nama unik untuk tiap klien. Ganti nama klien ini agar ditambahkan otomatis.",
+        "renameKeeps": "Tautan langganan, kuota, dan pemakaian tetap sama. Hanya nama klien di konfigurasinya yang berubah.",
+        "allAdded": "Semua klien sudah ditambahkan.",
+        "newName": "Nama baru untuk {name}",
+        "renameAndAdd": "Ganti nama dan tambahkan",
+        "renameAll": "Ganti semua nama",
+        "retry": "Coba lagi",
+        "show": "Tampilkan",
+        "notAddedTitle": "Tidak ditambahkan ke node",
+        "savedByPanel": "Nama “{client}” sudah dipakai di {name} oleh klien panel lain. Ganti namanya agar ditambahkan otomatis.",
+        "savedOnNode": "Nama “{client}” sudah dipakai klien milik {name}. Ganti namanya agar ditambahkan otomatis.",
+        "savedAddress": "Alamat tunnel “{client}” sudah dipakai di {name}. Ubah alamatnya agar ditambahkan otomatis.",
+        "bulkResult": "{added} ditambahkan, {refused} tidak karena namanya"
       }
     },
     "settings": {

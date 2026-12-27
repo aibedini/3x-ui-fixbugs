@@ -65,6 +65,9 @@ export const NodeRecordSchema = z
     guid: z.string().optional(),
     parentGuid: z.string().optional(),
     transitive: z.boolean().optional(),
+    // panelCut means the node disconnected this panel.
+    panelCut: z.boolean().optional(),
+    attachAllClients: z.boolean().optional(),
   })
   .loose();
 
@@ -113,6 +116,7 @@ export const NodeFormSchema = z
       .nullish()
       .transform((tags) => tags ?? []),
     outboundTag: z.string().optional(),
+    attachAllClients: z.boolean().optional().default(false),
   })
   .superRefine((val, ctx) => {
     if (val.tlsVerifyMode !== 'mtls' && val.apiToken.length === 0 && !val.hasStoredToken) {

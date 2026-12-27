@@ -2907,6 +2907,13 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": 25,
         "type": "integer"
       },
+      "panels": {
+        "description": "Panels lists the connected panels; empty hides the column and filter.",
+        "items": {
+          "$ref": "#/components/schemas/ClientPanel"
+        },
+        "type": "array"
+      },
       "summary": {
         "$ref": "#/components/schemas/ClientsSummary"
       },
@@ -2921,8 +2928,32 @@ export const SCHEMAS: Record<string, unknown> = {
       "items",
       "page",
       "pageSize",
+      "panels",
       "summary",
       "total"
+    ],
+    "type": "object"
+  },
+  "ClientPanel": {
+    "description": "ClientPanel names a connected panel on the clients page.",
+    "properties": {
+      "id": {
+        "example": 1,
+        "type": "integer"
+      },
+      "name": {
+        "example": "office-panel",
+        "type": "string"
+      },
+      "state": {
+        "example": "active",
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "state"
     ],
     "type": "object"
   },
@@ -3097,6 +3128,46 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "ClientRefusal": {
+    "description": "ClientRefusal is one of this panel's clients a node would not take.",
+    "properties": {
+      "email": {
+        "example": "alice",
+        "type": "string"
+      },
+      "nodeId": {
+        "example": 1,
+        "type": "integer"
+      },
+      "nodeName": {
+        "example": "node-1",
+        "type": "string"
+      },
+      "reason": {
+        "example": "name_used_by_panel",
+        "type": "string"
+      },
+      "seenAt": {
+        "example": 1767225600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "suggestion": {
+        "description": "Suggestion is a name nobody on this panel has.",
+        "example": "alice-office",
+        "type": "string"
+      }
+    },
+    "required": [
+      "email",
+      "nodeId",
+      "nodeName",
+      "reason",
+      "seenAt",
+      "suggestion"
+    ],
+    "type": "object"
+  },
   "ClientRenewalPreview": {
     "properties": {
       "canRenew": {
@@ -3245,6 +3316,16 @@ export const SCHEMAS: Record<string, unknown> = {
       "limitIp": {
         "example": 0,
         "type": "integer"
+      },
+      "panels": {
+        "description": "Panels are the connected panels that have this client here.",
+        "example": [
+          1
+        ],
+        "items": {
+          "type": "integer"
+        },
+        "type": "array"
       },
       "reset": {
         "example": 0,
@@ -5654,6 +5735,10 @@ export const SCHEMAS: Record<string, unknown> = {
       "allowPrivateAddress": {
         "type": "boolean"
       },
+      "attachAllClients": {
+        "description": "AttachAllClients keeps every client of this panel on the node's inbounds.",
+        "type": "boolean"
+      },
       "basePath": {
         "example": "/",
         "type": "string"
@@ -5758,6 +5843,10 @@ export const SCHEMAS: Record<string, unknown> = {
       "outboundTag": {
         "type": "string"
       },
+      "panelCut": {
+        "description": "PanelCut means the node has disconnected this panel; PanelEpoch is the last one declared.",
+        "type": "boolean"
+      },
       "panelVersion": {
         "example": "v3.x.x",
         "type": "string"
@@ -5860,6 +5949,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "activeCount",
       "address",
       "allowPrivateAddress",
+      "attachAllClients",
       "basePath",
       "clientCount",
       "configDirty",
@@ -5884,6 +5974,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "onlineCount",
       "onlineTotalCount",
       "outboundTag",
+      "panelCut",
       "panelVersion",
       "pinnedCertSha256",
       "port",
@@ -6095,6 +6186,11 @@ export const SCHEMAS: Record<string, unknown> = {
         "nullable": true,
         "type": "string"
       },
+      "attachAllClients": {
+        "description": "AttachAllClients nil keeps what is stored.",
+        "nullable": true,
+        "type": "boolean"
+      },
       "basePath": {
         "type": "string"
       },
@@ -6234,6 +6330,160 @@ export const SCHEMAS: Record<string, unknown> = {
       "fleet",
       "master",
       "nodes"
+    ],
+    "type": "object"
+  },
+  "NodePanelClientPage": {
+    "description": "NodePanelClientPage is one page of a panel's clients.",
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/components/schemas/NodePanelClientView"
+        },
+        "type": "array"
+      },
+      "total": {
+        "example": 128,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "items",
+      "total"
+    ],
+    "type": "object"
+  },
+  "NodePanelClientView": {
+    "description": "NodePanelClientView is one of a panel's clients on this server.",
+    "properties": {
+      "email": {
+        "example": "alice",
+        "type": "string"
+      },
+      "enable": {
+        "example": true,
+        "type": "boolean"
+      },
+      "inbounds": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "lastOnline": {
+        "example": 1767225600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "online": {
+        "example": false,
+        "type": "boolean"
+      },
+      "usage": {
+        "example": 1048576,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "email",
+      "enable",
+      "inbounds",
+      "lastOnline",
+      "online",
+      "usage"
+    ],
+    "type": "object"
+  },
+  "NodePanelConflict": {
+    "description": "NodePanelConflict is a client this server refused from a panel.",
+    "properties": {
+      "email": {
+        "example": "alice",
+        "type": "string"
+      },
+      "reason": {
+        "example": "name_used_by_panel",
+        "type": "string"
+      },
+      "seenAt": {
+        "example": 1767225600000,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "email",
+      "reason",
+      "seenAt"
+    ],
+    "type": "object"
+  },
+  "NodePanelView": {
+    "description": "NodePanelView is one connected panel as this server's admin sees it.",
+    "properties": {
+      "address": {
+        "example": "192.0.2.10",
+        "type": "string"
+      },
+      "clientCount": {
+        "example": 128,
+        "type": "integer"
+      },
+      "conflictCount": {
+        "example": 0,
+        "type": "integer"
+      },
+      "createdAt": {
+        "example": 1767225600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "exclusiveCount": {
+        "description": "ExclusiveCount is how many clients switching the panel off would remove.",
+        "example": 120,
+        "type": "integer"
+      },
+      "id": {
+        "example": 1,
+        "type": "integer"
+      },
+      "lastSeenAt": {
+        "example": 1767225600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "name": {
+        "example": "office-panel",
+        "type": "string"
+      },
+      "onlineCount": {
+        "example": 12,
+        "type": "integer"
+      },
+      "state": {
+        "example": "active",
+        "type": "string"
+      },
+      "usage": {
+        "example": 1073741824,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "address",
+      "clientCount",
+      "conflictCount",
+      "createdAt",
+      "exclusiveCount",
+      "id",
+      "lastSeenAt",
+      "name",
+      "onlineCount",
+      "state",
+      "usage"
     ],
     "type": "object"
   },
@@ -6672,6 +6922,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": false,
         "type": "boolean"
       },
+      "attachAllClients": {
+        "example": false,
+        "type": "boolean"
+      },
       "basePath": {
         "example": "/",
         "type": "string"
@@ -6801,6 +7055,10 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": "direct",
         "type": "string"
       },
+      "panelCut": {
+        "example": false,
+        "type": "boolean"
+      },
       "panelVersion": {
         "example": "v3.x.x",
         "type": "string"
@@ -6891,6 +7149,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "activeCount",
       "address",
       "allowPrivateAddress",
+      "attachAllClients",
       "basePath",
       "clientCount",
       "configDirty",
@@ -6916,6 +7175,7 @@ export const SCHEMAS: Record<string, unknown> = {
       "onlineCount",
       "onlineTotalCount",
       "outboundTag",
+      "panelCut",
       "panelVersion",
       "pinnedCertSha256",
       "port",

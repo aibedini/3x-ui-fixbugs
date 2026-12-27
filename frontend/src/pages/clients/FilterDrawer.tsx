@@ -32,6 +32,7 @@ interface FilterDrawerProps {
   protocols: string[];
   groups: string[];
   nodes: NodeRecord[];
+  panels?: { id: number; name: string }[];
 }
 
 const BUCKET_KEYS = ['active', 'expiring', 'depleted', 'deactive', 'online'] as const;
@@ -45,6 +46,7 @@ export default function FilterDrawer({
   protocols,
   groups,
   nodes,
+  panels = [],
 }: FilterDrawerProps) {
   const { t } = useTranslation();
   const uid = useId();
@@ -174,6 +176,26 @@ export default function FilterDrawer({
             listHeight={220}
           />
         </Form.Item>
+
+        {panels.length > 0 && (
+          <Form.Item label={t('pages.clients.panel')} htmlFor={`${uid}-panels`}>
+            <Select
+              id={`${uid}-panels`}
+              mode="multiple"
+              tagRender={selectTagRender}
+              value={filters.panels}
+              onChange={(v) => patch('panels', v as string[])}
+              options={[
+                { value: 'none', label: t('pages.clients.noPanel') },
+                ...panels.map((panel) => ({ value: String(panel.id), label: panel.name })),
+              ]}
+              placeholder={t('pages.clients.panel')}
+              allowClear
+              showSearch={{ optionFilterProp: 'label' }}
+              listHeight={220}
+            />
+          </Form.Item>
+        )}
 
         <Form.Item label={t('pages.clients.expiryTime')} htmlFor={`${uid}-expiry`}>
           <DatePicker.RangePicker

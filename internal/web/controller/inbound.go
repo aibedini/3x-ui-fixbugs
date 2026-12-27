@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -30,6 +31,7 @@ import (
 
 // InboundController handles HTTP requests related to Xray inbounds management.
 type InboundController struct {
+	nodePanels      service.NodePanelService
 	inboundService  service.InboundService
 	clientService   service.ClientService
 	xrayService     service.XrayService
@@ -81,6 +83,7 @@ func (a *InboundController) inboundServiceFor(c *gin.Context) *service.InboundSe
 	svc := a.inboundService
 	svc.FromNodeSync = isMasterPush(c)
 	svc.MasterGuid = masterPushGuid(c)
+	svc.Panel = panelOf(c)
 	if !svc.FromNodeSync {
 		svc.WriteOrigin = service.ClientWriteOriginLocalOperator
 	}
@@ -232,6 +235,9 @@ func (a *InboundController) reconcileInboundRemark(c *gin.Context) {
 func (a *InboundController) getInbounds(c *gin.Context) {
 	user := session.GetLoginUser(c)
 	inbounds, err := a.inboundService.GetInbounds(user.Id)
+	if view := viewOf(c); err == nil && view != nil {
+		inbounds, err = view.Inbounds(inbounds)
+	}
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
 		return
@@ -301,6 +307,9 @@ func (a *InboundController) getInboundOptions(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
 		return
 	}
+	if view := viewOf(c); view != nil {
+		options = slices.DeleteFunc(options, func(o service.InboundOption) bool { return !view.HasInbound(o.Id) })
+	}
 	jsonObj(c, options, nil)
 }
 
@@ -309,6 +318,9 @@ func (a *InboundController) getInboundCatalog(c *gin.Context) {
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.obtain"), err)
 		return
+	}
+	if view := viewOf(c); view != nil {
+		options = slices.DeleteFunc(options, func(o runtime.RemoteInboundOption) bool { return !view.HasInbound(o.Id) })
 	}
 	writeNodeObj(c, options, nil, func() *nodepb.Envelope {
 		return &nodepb.Envelope{
@@ -358,6 +370,9 @@ func (a *InboundController) addInbound(c *gin.Context) {
 	}
 
 	inbound, needRestart, err := svc.AddInboundContext(c.Request.Context(), inbound)
+	if view := viewOf(c); err == nil && view != nil {
+		inbound, err = view.Inbound(inbound)
+	}
 	if err != nil {
 		writeInboundConfigFailure(c, svc.FromNodeSync, err)
 		return
@@ -383,7 +398,14 @@ func (a *InboundController) delInbound(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.inboundDeleteSuccess"), err)
 		return
 	}
-	needRestart, err := a.inboundService.DelInbound(id)
+	var needRestart, kept bool
+	// Other panels' clients keep the inbound; only the caller's own leave it.
+	if panel := panelOf(c); panel != nil {
+		kept, needRestart, err = a.nodePanels.ReleaseInbound(c.Request.Context(), panel.Id, id)
+	}
+	if err == nil && !kept {
+		needRestart, err = a.inboundService.DelInbound(id)
+	}
 	if err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
@@ -457,6 +479,9 @@ func (a *InboundController) updateInbound(c *gin.Context) {
 	}
 	svc.ArmRestart = a.xrayService.SetToNeedRestart
 	inbound, needRestart, err := svc.UpdateInboundContext(c.Request.Context(), inbound)
+	if view := viewOf(c); err == nil && view != nil {
+		inbound, err = view.Inbound(inbound)
+	}
 	if err != nil {
 		writeInboundConfigFailure(c, svc.FromNodeSync, err)
 		return
@@ -666,6 +691,9 @@ func (a *InboundController) pushClientTraffics(c *gin.Context) {
 		}
 		masterGuid = req.MasterGuid
 	}
+	if view := viewOf(c); view != nil {
+		traffics = slices.DeleteFunc(traffics, func(t *xray.ClientTraffic) bool { return t != nil && !view.Has(t.Email) })
+	}
 	if err := a.inboundService.AcceptGlobalTraffic(masterGuid, traffics); err != nil {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
@@ -817,6 +845,11 @@ func (a *InboundController) getTrafficSnapshot(c *gin.Context) {
 	ctx, diagnostic := snapshotdiag.BeginServer(c.Request.Context(), traceparent)
 	if diagnostic != nil {
 		c.Header(snapshotdiag.Header, traceparent)
+	}
+	// The compact snapshot is not filtered per panel; the plain lists are.
+	if viewOf(c) != nil {
+		writeRefusal(c, http.StatusNotFound, wirecodec.PanelFilteredCode, "")
+		return
 	}
 	user := session.GetLoginUser(c)
 	query := c.Request.URL.Query()

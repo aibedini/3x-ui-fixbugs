@@ -37,6 +37,7 @@ import {
   CopyOutlined,
   EditOutlined,
   FilterOutlined,
+  ApartmentOutlined,
   InfoCircleOutlined,
   LinkOutlined,
   MoreOutlined,
@@ -90,6 +91,10 @@ const BulkDetachInboundsModal = lazy(() => import('./BulkDetachInboundsModal'));
 const TextModal = lazy(() => import('@/components/feedback/TextModal'));
 const PromptModal = lazy(() => import('@/components/feedback/PromptModal'));
 import { ClientInboundChips, ClientRowActions, ClientStatusSpeedCell } from './RowCells';
+import { useClientRefusals } from '@/api/queries/useNodePanels';
+import { useRefusalWarning } from '@/pages/nodes/refused/useRefusalWarning';
+import RefusedMarker from '@/pages/nodes/refused/RefusedMarker';
+import SetPanelModal from './SetPanelModal';
 import type { ClientSpeedStore } from './RowCells';
 import { isRowInfoClick } from './rowClick';
 import ClientColumnPicker from './ClientColumnPicker';
@@ -98,6 +103,7 @@ import ResizableHeaderCell from './ResizableHeaderCell';
 import {
   CLIENT_COLUMN_SIZING,
   layOutClientColumns,
+  PANEL_COLUMN_WIDTH,
   useClientColumnWidths,
 } from './useColumnWidths';
 import type { ClientColumnKey } from './useColumnWidths';
@@ -249,6 +255,7 @@ function readFilterState(): PersistedFilterState {
         inboundIds: Array.isArray(fromRaw.inboundIds) ? fromRaw.inboundIds : [],
         nodeIds: Array.isArray(fromRaw.nodeIds) ? fromRaw.nodeIds : [],
         groups: Array.isArray(fromRaw.groups) ? fromRaw.groups : [],
+        panels: Array.isArray(fromRaw.panels) ? fromRaw.panels : [],
       },
       sort: typeof raw.sort === 'string' ? raw.sort : '',
       pageSize: typeof raw.pageSize === 'number' && raw.pageSize > 0 ? raw.pageSize : null,
@@ -349,6 +356,7 @@ export default function ClientsPage() {
     filtered,
     summary,
     allGroups,
+    allPanels,
     setQuery,
     inbounds,
     onlines,
@@ -431,6 +439,13 @@ export default function ClientsPage() {
   const [subLinksOpen, setSubLinksOpen] = useState(false);
   const [bulkGroupOpen, setBulkGroupOpen] = useState(false);
   const [bulkAttachOpen, setBulkAttachOpen] = useState(false);
+  const [setPanelOpen, setSetPanelOpen] = useState(false);
+  const refusals = useClientRefusals();
+  const { check: checkRefusals, holder: refusalHolder } = useRefusalWarning();
+  const refusedByEmail = useMemo(
+    () => new Map(refusals.map((row) => [row.email, row])),
+    [refusals],
+  );
   const [bulkDetachOpen, setBulkDetachOpen] = useState(false);
 
   const [textOpen, setTextOpen] = useState(false);
@@ -450,10 +465,14 @@ export default function ClientsPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const searchParam = searchParams.get('search');
+  // The Connected panels tab links here to show one panel's clients.
+  const panelParam = searchParams.get('panel');
   const [searchKey, setSearchKey] = useState(
     searchParam !== null ? searchParam : initial.searchKey,
   );
-  const [filters, setFilters] = useState<ClientFilters>(initial.filters);
+  const [filters, setFilters] = useState<ClientFilters>(() =>
+    panelParam ? { ...emptyFilters(), panels: [panelParam] } : initial.filters,
+  );
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
 
   const initialSort = SORT_OPTIONS.find((o) => o.value === initial.sort) ?? DEFAULT_SORT;
@@ -479,6 +498,7 @@ export default function ClientsPage() {
 
   if (location.key !== prevLocationKey) {
     setPrevLocationKey(location.key);
+    if (panelParam !== null) setFilters({ ...emptyFilters(), panels: [panelParam] });
     if (searchParam !== null) {
       setSearchKey(searchParam);
       setDebouncedSearch(searchParam);
@@ -551,6 +571,7 @@ export default function ClientsPage() {
       hasTgId: filters.hasTgId || undefined,
       hasComment: filters.hasComment || undefined,
       group: filters.groups.join(',') || undefined,
+      panel: filters.panels.join(',') || undefined,
       sort: sortColumn || undefined,
       order: sortOrder || undefined,
     });
@@ -1140,6 +1161,7 @@ export default function ClientsPage() {
           const r = await setExternalLinks(meta.email, meta.externalLinks);
           if (!r?.success) return r;
         }
+        void checkRefusals([meta.email]);
         return createMsg;
       }
       const updateMsg = await update(meta.email, payload);
@@ -1158,9 +1180,10 @@ export default function ClientsPage() {
       // Always replace the client's external links (an empty set clears them).
       const r = await setExternalLinks(emailKey, meta.externalLinks);
       if (!r?.success) return r;
+      void checkRefusals([emailKey]);
       return updateMsg;
     },
-    [create, update, attach, detach, setExternalLinks],
+    [create, update, attach, detach, setExternalLinks, checkRefusals],
   );
 
   const pageClass = useMemo(() => {
@@ -1294,6 +1317,7 @@ export default function ClientsPage() {
               <span className="email" title={record.email}>
                 {record.email}
               </span>
+              <RefusedMarker refusal={refusedByEmail.get(record.email)} />
               {/* A row click is mouse-only; with the actions hidden this is the keyboard path. */}
               {actionsHidden && (
                 <Button
@@ -1314,6 +1338,23 @@ export default function ClientsPage() {
             <ClientCardComment comment={record.comment} className="sub" />
           </div>
         ),
+      },
+      {
+        title: t('pages.clients.panel'),
+        key: 'panel',
+        width: PANEL_COLUMN_WIDTH,
+        hidden: allPanels.length === 0,
+        render: (_v, record) => {
+          const own = allPanels.filter((panel) => record.panels?.includes(panel.id));
+          if (own.length === 0) {
+            return <Typography.Text type="secondary">{t('pages.clients.noPanel')}</Typography.Text>;
+          }
+          return own.map((panel) => (
+            <Tag key={panel.id} title={panel.name} className="client-group-tag">
+              <bdi>{panel.name}</bdi>
+            </Tag>
+          ));
+        },
       },
       {
         title: groupLabel,
@@ -1478,6 +1519,8 @@ export default function ClientsPage() {
     actionsHidden,
     widthFor,
     headerCellFor,
+    refusedByEmail,
+    allPanels,
   ]);
 
   const columnOptions = useMemo(() => clientColumnOptions(baseColumns), [baseColumns]);
@@ -1577,6 +1620,19 @@ export default function ClientsPage() {
     <ConfigProvider theme={antdThemeConfig}>
       {messageContextHolder}
       {modalContextHolder}
+      {refusalHolder}
+      {setPanelOpen && (
+        <SetPanelModal
+          emails={[...selectedRowKeys]}
+          panels={allPanels}
+          onClose={() => setSetPanelOpen(false)}
+          onDone={() => {
+            setSetPanelOpen(false);
+            setSelectedRowKeys([]);
+            messageApi.success(t('pages.clients.panelSet'));
+          }}
+        />
+      )}
       <Layout className={pageClass}>
         <AppSidebar />
 
@@ -1750,6 +1806,16 @@ export default function ClientsPage() {
                                         label: t('pages.clients.adjust'),
                                         onClick: () => openToolbarDialog(setBulkAdjustOpen),
                                       },
+                                      ...(allPanels.length > 0
+                                        ? [
+                                            {
+                                              key: 'setPanel',
+                                              icon: <ApartmentOutlined aria-hidden />,
+                                              label: t('pages.clients.setPanel'),
+                                              onClick: () => openToolbarDialog(setSetPanelOpen),
+                                            },
+                                          ]
+                                        : []),
                                       {
                                         key: 'subLinks',
                                         icon: <LinkOutlined aria-hidden />,
@@ -1926,6 +1992,23 @@ export default function ClientsPage() {
                               {inboundLabel(id)}
                             </Tag>
                           ))}
+                          {filters.panels.map((value) => (
+                            <Tag
+                              key={`panel-${value}`}
+                              closable
+                              onClose={() =>
+                                setFilters({
+                                  ...filters,
+                                  panels: filters.panels.filter((x) => x !== value),
+                                })
+                              }
+                            >
+                              {value === 'none'
+                                ? t('pages.clients.noPanel')
+                                : (allPanels.find((panel) => String(panel.id) === value)?.name ??
+                                  value)}
+                            </Tag>
+                          ))}
                           {filters.groups.map((g) => (
                             <Tag
                               key={`g-${g}`}
@@ -2080,6 +2163,7 @@ export default function ClientsPage() {
                                       <Badge status={bucketBadgeStatus(bucket)} />
                                     )}
                                     <span className="tag-name">{row.email}</span>
+                                    <RefusedMarker refusal={refusedByEmail.get(row.email)} />
                                     {bucket === 'depleted' && (
                                       <Tag color="red" className="status-tag">
                                         {t('depleted')}
@@ -2312,8 +2396,10 @@ export default function ClientsPage() {
             inbounds={inbounds}
             onOpenChange={setBulkAttachOpen}
             onSubmit={async (inboundIds) => {
-              const msg = await bulkAttach([...selectedRowKeys], inboundIds);
+              const emails = [...selectedRowKeys];
+              const msg = await bulkAttach(emails, inboundIds);
               if (msg?.success) {
+                void checkRefusals(emails);
                 setSelectedRowKeys([]);
                 return msg.obj ?? { attached: [], skipped: [], errors: [] };
               }
@@ -2347,6 +2433,7 @@ export default function ClientsPage() {
             protocols={protocolOptions}
             groups={groupOptions}
             nodes={nodes}
+            panels={allPanels}
           />
         </LazyMount>
         <LazyMount when={textOpen}>

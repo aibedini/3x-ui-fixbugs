@@ -546,6 +546,10 @@ func (a *ServerController) dropDepletedSessions(c *gin.Context) {
 		jsonMsg(c, "", errors.New("depletion cutoff receiver identity mismatch"))
 		return
 	}
+	if payload.Emails = writable(c, payload.Emails); len(payload.Emails) == 0 {
+		jsonMsg(c, "", nil)
+		return
+	}
 	err = a.serverService.ConfirmDepletionCutoffContext(c.Request.Context(), payload.Emails)
 	switch {
 	case errors.Is(err, service.ErrDepletionDesiredStatePending):
@@ -859,6 +863,7 @@ func (a *ServerController) getNewmlkem768(c *gin.Context) {
 
 func (a *ServerController) getClientIps(c *gin.Context) {
 	ips, err := (&service.InboundService{}).GetAllInboundClientIps()
+	ips = visibleIps(c, ips)
 	writeNodeObj(c, ips, err, func() *nodepb.Envelope {
 		return &nodepb.Envelope{
 			Obj: &nodepb.Envelope_InboundClientIps{
@@ -883,6 +888,15 @@ func (a *ServerController) setClientIps(c *gin.Context) {
 		jsonMsg(c, "invalid data", err)
 		return
 	}
-	err := (&service.InboundService{}).MergeInboundClientIps(ips)
+	err := (&service.InboundService{}).MergeInboundClientIps(visibleIps(c, ips))
 	jsonMsg(c, "Client IPs merged", err)
+}
+
+// visibleIps drops the addresses of clients a calling panel may not see.
+func visibleIps(c *gin.Context, ips []model.InboundClientIps) []model.InboundClientIps {
+	view := viewOf(c)
+	if view == nil {
+		return ips
+	}
+	return slices.DeleteFunc(ips, func(row model.InboundClientIps) bool { return !view.Has(row.ClientEmail) })
 }

@@ -54,6 +54,10 @@ type InboundService struct {
 	WriteOrigin ClientWriteOrigin
 	// ArmRestart, when set by an HTTP handler, arms pending Xray restart before a pending receipt releases waiters.
 	ArmRestart func()
+	// Panel is the connected panel whose push this is; its clients merge by ownership.
+	Panel *PanelPush
+	// cut, when set, turns an update into the removal of a cut panel's clients.
+	cut *panelMerge
 }
 
 func (s *InboundService) clientSyncService() *ClientService {
@@ -1709,6 +1713,9 @@ func (s *InboundService) AddInbound(inbound *model.Inbound) (*model.Inbound, boo
 
 func (s *InboundService) AddInboundContext(ctx context.Context, inbound *model.Inbound) (*model.Inbound, bool, error) {
 	defer InvalidateSubData()
+	if s.FromNodeSync && s.Panel != nil {
+		return s.addPanelInbound(ctx, inbound)
+	}
 	inbound.Id = 0
 	canonicalizeSettingsUsers(inbound)
 	if err := normalizeVlessFallbacks(inbound); err != nil {
@@ -2578,8 +2585,10 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *model.Inbound) (*model.Inbound, bool, error) {
 	defer InvalidateSubData()
 	var pushSum [32]byte
-	if s.FromNodeSync {
-		raw, _ := json.Marshal([4]any{strings.TrimSpace(s.MasterGuid), inbound, inbound.RosterScoped, inbound.RemovedClients})
+	// A cut re-reads the row and merges, so it can never replay a receipt.
+	receipts := s.FromNodeSync && s.cut == nil
+	if receipts {
+		raw, _ := json.Marshal([5]any{strings.TrimSpace(s.MasterGuid), inbound, inbound.RosterScoped, inbound.RemovedClients, inbound.MirroredClients})
 		pushSum = sha256.Sum256(raw)
 	}
 	canonicalizeSettingsUsers(inbound)
@@ -2726,7 +2735,7 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 		return nil
 	}
 	likelyReceiptReplay := false
-	if raw, ok := nodePushReceipt.Load(oldInbound.Id); s.FromNodeSync && ok {
+	if raw, ok := nodePushReceipt.Load(oldInbound.Id); receipts && ok {
 		if rec, ok := raw.(*inboundPushReceipt); ok && rec.pushSum == pushSum && rec.committedState != ([32]byte{}) {
 			likelyReceiptReplay = true
 		}
@@ -2743,6 +2752,7 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 	var committedState [32]byte
 	var postCommitApply func()
 	var publishedReceipt, matchedReceipt *inboundPushReceipt
+	var cutDeleted []string
 
 	txErr := runSerializedTxAdmitted(ctx, s.FromNodeSync, func(tx *gorm.DB) error {
 		// Re-read inside the writer: a traffic tick since the read above moved the
@@ -2762,7 +2772,16 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 		}
 		running := *stored
 		oldInbound = stored
-		if raw, ok := nodePushReceipt.Load(stored.Id); s.FromNodeSync && ok {
+		var cutRetained map[string]struct{}
+		if s.cut != nil {
+			merged, untouched, err := s.cut.cut(tx, stored)
+			if err != nil {
+				return err
+			}
+			*inbound = *stored
+			inbound.Settings, cutRetained, incomingDecoded = merged, untouched, false
+		}
+		if raw, ok := nodePushReceipt.Load(stored.Id); receipts && ok {
 			if rec, ok := raw.(*inboundPushReceipt); ok && rec.pushSum == pushSum && rec.committedState != ([32]byte{}) && rec.committedState == inboundPushStateSum(tx, stored.Id) {
 				matchedReceipt = rec
 				return nil
@@ -2798,8 +2817,15 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 			}
 			newClients = incomingClients
 		}
-		var retained map[string]struct{}
-		if s.FromNodeSync && inbound.RosterScoped && inbound.Protocol == stored.Protocol {
+		retained := cutRetained
+		merge := s.cut
+		switch {
+		case s.cut == nil && s.FromNodeSync && s.Panel != nil && fieldsOK:
+			merge = &panelMerge{panelID: s.Panel.Id, declared: s.Panel.Declared}
+			if newClients, retained, err = merge.roster(tx, inbound, stored, fields, storedClients, newClients, s.MasterGuid); err != nil {
+				return err
+			}
+		case s.FromNodeSync && inbound.RosterScoped && inbound.Protocol == stored.Protocol:
 			if newClients, retained, err = s.keepUnremovedClients(tx, inbound, stored, fields, storedClients, newClients); err != nil {
 				return err
 			}
@@ -3095,6 +3121,11 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 		if err := clientSync.SyncInbound(tx, oldInbound.Id, newClients); err != nil {
 			return err
 		}
+		if merge != nil {
+			if cutDeleted, err = merge.record(tx, oldInbound.Id); err != nil {
+				return err
+			}
+		}
 		if oldInbound.NodeID != nil {
 			if err := (&NodeService{}).MarkNodeDirtyTx(tx, *oldInbound.NodeID); err != nil {
 				return err
@@ -3112,7 +3143,7 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 			storedClientsSnapshot = storedClients
 			newClientsSnapshot = newClients
 		}
-		if s.FromNodeSync && !mtprotoRoutesThroughXray(oldInbound) {
+		if receipts && !mtprotoRoutesThroughXray(oldInbound) {
 			committedState = inboundPushStateSum(tx, oldInbound.Id)
 		}
 		return nil
@@ -3161,6 +3192,7 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 			close(publishedReceipt.done)
 		}()
 	}
+	tombstoneClientEmails(cutDeleted)
 	InvalidateInboundSettingsCache(oldInbound.Id)
 	var revokesAccess bool
 	if inbound.NodeID == nil {

@@ -113,6 +113,10 @@ type envelope struct {
 	Obj             json.RawMessage `json:"obj"`
 	pb              *nodepb.Envelope
 	caps            []string
+	panelEpoch      int
+	panelName       string
+	panelFiltered   bool
+	panelRefused    bool
 	configLimit     int
 	decodedBytes    int
 	partToken       string
@@ -129,7 +133,7 @@ func (e *remoteHTTPError) Error() string { return e.err.Error() }
 
 // remoteAPIError is a node-panel envelope failure (HTTP 200, success=false),
 // distinct from transport/HTTP-status errors so callers can trust its message.
-type remoteAPIError struct{ msg string }
+type remoteAPIError struct{ msg, code string }
 
 func (e *remoteAPIError) Error() string { return "remote: " + e.msg }
 
@@ -581,10 +585,7 @@ func (r *Remote) doScopedRequestWithLimit(ctx context.Context, method, path stri
 	} else {
 		req.Header.Set("Accept", "application/json")
 	}
-	req.Header.Set(wirecodec.MasterPushHeader, "1")
-	if guid := currentMasterGuid(); guid != "" {
-		req.Header.Set(wirecodec.MasterGuidHeader, guid)
-	}
+	SetPanelIdentity(req.Header)
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
@@ -798,13 +799,17 @@ func (r *Remote) doScopedRequestWithLimit(ctx context.Context, method, path stri
 		return nil, fmt.Errorf("decode envelope: %w", err)
 	}
 	env.caps = strings.Split(resp.Header.Get(wirecodec.CapsHeader), ",")
+	env.panelEpoch, _ = strconv.Atoi(resp.Header.Get(wirecodec.PanelEpochHeader))
+	env.panelFiltered = resp.Header.Get(wirecodec.PanelFilteredHeader) != ""
+	env.panelRefused = resp.Header.Get(wirecodec.PanelRefusedHeader) != ""
+	env.panelName, _ = url.PathUnescape(resp.Header.Get(wirecodec.PanelNameHeader))
 	env.configLimit = advertisedConfigLimit(resp.Header.Get(wirecodec.ConfigLimitHeader))
 	if !env.Success {
 		if inboundPush {
 			return nil, inboundConfigAPIError(method, path, env.Code, env.Msg)
 		}
 		env.Msg = truncateNodeMessage(env.Msg)
-		return &env, &remoteAPIError{msg: env.Msg}
+		return &env, &remoteAPIError{msg: env.Msg, code: env.Code}
 	}
 	// The compact snapshot caller publishes capabilities after validating
 	// the structure and counters for the current peer.
@@ -927,10 +932,14 @@ func (r *Remote) AddInbound(ctx context.Context, ib *model.Inbound) error {
 		return err
 	}
 	var payload any
-	if r.nodeSupportsProtobuf() {
+	if mirrored := r.mirroredFor(ib); r.nodeSupportsProtobuf() && len(mirrored) == 0 {
 		payload = InboundConfigPushToProto(ib, r.node.Id)
 	} else {
-		payload = wireInbound(ib, r.node.Id)
+		form := wireInbound(ib, r.node.Id)
+		if len(mirrored) > 0 {
+			form["mirroredClients"] = mirrored
+		}
+		payload = form
 	}
 	env, err := r.doWithTimeout(ctx, http.MethodPost, "panel/api/inbounds/add", payload, inboundPushTimeout(ctx))
 	if err != nil {
@@ -981,7 +990,7 @@ func (r *Remote) UpdateInbound(ctx context.Context, oldIb, newIb *model.Inbound)
 		return err
 	}
 	var payload any
-	if r.nodeSupportsProtobuf() {
+	if mirrored := r.mirroredFor(newIb); r.nodeSupportsProtobuf() && len(mirrored) == 0 {
 		req := InboundConfigPushToProto(newIb, r.node.Id)
 		req.RosterScoped, req.RemovedClients = newIb.RosterScoped, newIb.RemovedClients
 		payload = req
@@ -991,6 +1000,9 @@ func (r *Remote) UpdateInbound(ctx context.Context, oldIb, newIb *model.Inbound)
 		if newIb.RosterScoped {
 			form.Set("rosterScoped", "true")
 			form["removedClients"] = newIb.RemovedClients
+		}
+		if len(mirrored) > 0 {
+			form["mirroredClients"] = mirrored
 		}
 		payload = form
 	}
@@ -1249,7 +1261,11 @@ func (r *Remote) AddClient(ctx context.Context, ib *model.Inbound, client model.
 	if err != nil {
 		return ClientApplyResult{}, fmt.Errorf("remote AddClient: resolve tag %q: %w", ib.Tag, err)
 	}
-	return remoteClientApplyResult(r.postClientAdd(ctx, []int{id}, client))
+	env, err := r.postClientAdd(ctx, []int{id}, client)
+	if r.clientRefused(client.Email, err) {
+		return ClientApplyResult{}, nil
+	}
+	return remoteClientApplyResult(env, err)
 }
 
 // AddClientGroup returns the subset of tags acknowledged by one existing add RPC.
@@ -1284,6 +1300,12 @@ func (r *Remote) AddClientGroup(ctx context.Context, tags []string, client json.
 		return ClientApplyResult{}, nil, unresolved
 	}
 	env, err := r.postClientAdd(ctx, ids, client)
+	var named struct {
+		Email string `json:"email"`
+	}
+	if json.Unmarshal(client, &named) == nil && r.clientRefused(named.Email, err) {
+		return ClientApplyResult{}, acknowledged, unresolved
+	}
 	if err != nil {
 		return ClientApplyResult{}, nil, errors.Join(err, unresolved)
 	}
@@ -1554,6 +1576,9 @@ func (r *Remote) UpdateUser(ctx context.Context, ib *model.Inbound, oldEmail str
 		body = &nodepb.ClientUpdateRequest{Client: ClientToProto(payload)}
 	}
 	env, err := r.do(ctx, http.MethodPost, path, body)
+	if r.clientRefused(payload.Email, err) {
+		return ClientApplyResult{}, nil
+	}
 	return remoteClientApplyResult(env, err)
 }
 
@@ -1767,6 +1792,11 @@ type TrafficSnapshot struct {
 	// HostGroups carries the node's per-inbound host overrides (TLS/SNI/
 	// fingerprint), fetched only when the snapshot holds a not-yet-adopted tag.
 	HostGroups []*entity.HostGroup
+	// The panel fields are set only by a node that tracks its panels' clients.
+	PanelEpoch    int
+	PanelName     string
+	PanelFiltered bool
+	Refused       []model.NodePanelConflict
 }
 
 // FetchHostGroups pulls the node's host overrides so a freshly adopted inbound
@@ -1811,6 +1841,9 @@ func (r *Remote) fetchLegacyTrafficSnapshot(ctx context.Context) (*TrafficSnapsh
 		snap.Inbounds = InboundListFromProto(pbInbounds)
 	} else if snap.Inbounds, err = json_util.DecodeCappedList[*model.Inbound](envList.Obj, maxNodeInbounds); err != nil {
 		return nil, fmt.Errorf("decode inbound list: %w", err)
+	}
+	if err := r.panelSnapshot(ctx, envList, snap); err != nil {
+		return nil, err
 	}
 
 	// Prefer the GUID-keyed subtree; fall back to the flat list only when the

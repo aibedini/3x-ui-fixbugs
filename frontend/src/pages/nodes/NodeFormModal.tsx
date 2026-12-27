@@ -56,6 +56,7 @@ function initialFormValues(node: NodeRecord | null): NodeFormValues {
     inboundSyncMode: 'all',
     inboundTags: [],
     outboundTag: '',
+    attachAllClients: false,
   };
   if (!node) return defaults;
   return {
@@ -68,6 +69,7 @@ function initialFormValues(node: NodeRecord | null): NodeFormValues {
     inboundTags: node.inboundTags ?? [],
     apiToken: '',
     hasStoredToken: node.hasApiToken ?? false,
+    attachAllClients: node.attachAllClients ?? false,
   };
 }
 
@@ -197,6 +199,7 @@ function NodeFormSession({
       inboundSyncMode: values.inboundSyncMode,
       inboundTags: values.inboundSyncMode === 'selected' ? values.inboundTags : [],
       outboundTag: values.outboundTag || '',
+      attachAllClients: values.attachAllClients,
     };
     if (token) payload.apiToken = token;
     return payload;
@@ -509,6 +512,15 @@ function NodeFormSession({
                 />
               </FormField>
             )}
+
+            <FormField
+              label={t('pages.nodes.attachAll')}
+              name="attachAllClients"
+              valueProp="checked"
+              extra={t('pages.nodes.attachAllHint')}
+            >
+              <Switch />
+            </FormField>
 
             <div className="test-row">
               <Button type="default" loading={testing} onClick={onTest}>

@@ -36,6 +36,8 @@ type ClientSlim struct {
 	Traffic      *xray.ClientTraffic `json:"traffic,omitempty"`
 	CreatedAt    int64               `json:"createdAt" example:"1735000000000"`
 	UpdatedAt    int64               `json:"updatedAt" example:"1735100000000"`
+	// Panels are the connected panels that have this client here.
+	Panels []int `json:"panels,omitempty" example:"[1]"`
 }
 
 // ClientPageParams are the query params accepted by /panel/api/clients/list/paged.
@@ -63,6 +65,8 @@ type ClientPageParams struct {
 	HasTgID    string `form:"hasTgId"`
 	HasComment string `form:"hasComment"`
 	Group      string `form:"group"`
+	// Panel takes connected panel ids, and "none" for clients of no panel.
+	Panel string `form:"panel"`
 }
 
 // ClientPageResponse is the shape returned by ListPaged. `Total` is the
@@ -78,6 +82,8 @@ type ClientPageResponse struct {
 	PageSize int            `json:"pageSize" example:"25"`
 	Summary  ClientsSummary `json:"summary"`
 	Groups   []string       `json:"groups" example:"[\"staff\",\"trial\"]"`
+	// Panels lists the connected panels; empty hides the column and filter.
+	Panels []ClientPanel `json:"panels"`
 }
 
 // ClientsSummary collects per-bucket counts plus the matching email lists so
@@ -303,6 +309,9 @@ func (q clientQuery) applyParams(tx *gorm.DB, params ClientPageParams, onlines [
 		// The raw names cover non-ASCII capitals, which SQLite's LOWER() leaves alone.
 		where("(LOWER(TRIM(COALESCE(c.group_name, ''))) IN ? OR TRIM(COALESCE(c.group_name, '')) IN ?)", groups, groupVariants(params.Group))
 	}
+	if cond, args := panelCond(params.Panel); cond != "" {
+		where(cond, args...)
+	}
 	return tx, narrowed
 }
 
@@ -430,6 +439,14 @@ func (s *ClientService) ListPaged(inboundSvc *InboundService, settingSvc *Settin
 		return nil, err
 	}
 
+	panels, err := listClientPanels(db)
+	if err != nil {
+		return nil, err
+	}
+	if err := fillClientPanels(db, items); err != nil {
+		return nil, err
+	}
+
 	return &ClientPageResponse{
 		Items:    items,
 		Total:    int(total),
@@ -438,6 +455,7 @@ func (s *ClientService) ListPaged(inboundSvc *InboundService, settingSvc *Settin
 		PageSize: pageSize,
 		Summary:  summary,
 		Groups:   groups,
+		Panels:   panels,
 	}, nil
 }
 

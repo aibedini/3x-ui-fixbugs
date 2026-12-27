@@ -43,21 +43,22 @@ func TestSharedInboundKeepsClientsOfBothMasters(t *testing.T) {
 			})
 		}
 	}
-	allSettleOn := func(want ...string) {
+	// The node holds everything; a master sees its own clients and the unowned ones.
+	allSettleOn := func(want map[*panel][]string) {
 		t.Helper()
 		settled := func(p *panel) (bool, string) {
 			ib, _ := p.inboundOnPort(port)
 			got := ib.emails()
-			return len(got) == len(want) && hasAll(got, want...), p.name + ": " + fmt.Sprint(got)
+			return len(got) == len(want[p]) && hasAll(got, want[p]...), p.name + ": " + fmt.Sprint(got)
 		}
 		for _, p := range []*panel{node, first, second} {
-			eventually(t, 60*time.Second, p.name+" lists "+fmt.Sprint(want), func() (bool, string) { return settled(p) })
+			eventually(t, 60*time.Second, p.name+" lists "+fmt.Sprint(want[p]), func() (bool, string) { return settled(p) })
 		}
-		// Two more sync rounds: neither master may take the other's client away again.
+		// Two more sync rounds: neither master may take a client away again.
 		time.Sleep(12 * time.Second)
 		for _, p := range []*panel{node, first, second} {
 			if ok, detail := settled(p); !ok {
-				t.Fatalf("roster %v did not hold: %s", want, detail)
+				t.Fatalf("roster %v did not hold: %s", want[p], detail)
 			}
 		}
 	}
@@ -69,11 +70,19 @@ func TestSharedInboundKeepsClientsOfBothMasters(t *testing.T) {
 		})
 	}
 	node.start()
-	allSettleOn("base", "leaver", "of-first", "of-second")
+	allSettleOn(map[*panel][]string{
+		node:   {"base", "leaver", "of-first", "of-second"},
+		first:  {"base", "leaver", "of-first"},
+		second: {"base", "leaver", "of-second"},
+	})
 
 	// A removal still travels with the full push, and only that client goes.
 	allSeeOffline()
 	first.call(http.MethodPost, "/panel/api/clients/leaver/detach", map[string]any{"inboundIds": []int{rows[first].Id}})
 	node.start()
-	allSettleOn("base", "of-first", "of-second")
+	allSettleOn(map[*panel][]string{
+		node:   {"base", "of-first", "of-second"},
+		first:  {"base", "of-first"},
+		second: {"base", "of-second"},
+	})
 }

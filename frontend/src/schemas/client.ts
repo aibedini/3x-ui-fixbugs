@@ -49,6 +49,8 @@ export const ClientRecordSchema = z
     trafficReset: z.string().optional(),
     trafficResetDay: z.number().optional(),
     inboundIds: nullableNumberArray.optional(),
+    // Ids of the connected panels that have this client.
+    panels: z.array(z.number().int()).optional(),
     traffic: ClientTrafficSchema.nullable().optional(),
     reverse: z.object({ tag: z.string().optional() }).loose().nullable().optional(),
     wireguardDevices: z.array(z.unknown()).nullable().optional(),
@@ -187,6 +189,10 @@ export const ClientPageResponseSchema = z.object({
   pageSize: z.number(),
   summary: ClientsSummarySchema.nullable().optional(),
   groups: nullableStringArray.optional(),
+  panels: z
+    .array(z.object({ id: z.number().int(), name: z.string(), state: z.string() }))
+    .nullable()
+    .optional(),
 });
 
 // A per-client external link surfaced in the client's subscription:

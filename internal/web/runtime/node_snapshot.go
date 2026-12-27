@@ -351,7 +351,9 @@ func (r *Remote) FetchTrafficSnapshot(ctx context.Context) (*TrafficSnapshot, er
 			return nil, fmt.Errorf("split snapshot exceeded transfer cap (next retry %s): %w",
 				nextRetry.UTC().Format(time.RFC3339), err)
 		}
-		if wasSplit || !nodeEndpointUnsupported(err) {
+		var status *remoteHTTPError
+		filtered := errors.As(err, &status) && status.apiCode == wirecodec.PanelFilteredCode
+		if !filtered && (wasSplit || !nodeEndpointUnsupported(err)) {
 			return nil, err
 		}
 		r.snapshotUnsupportedUntil = r.now().Add(5 * time.Minute)
@@ -584,6 +586,9 @@ func (r *Remote) fetchCompactSnapshot(ctx context.Context, epochs snapshotEpochs
 			}
 			identities[row.ID] = snapshotClientIdentity{InboundID: row.InboundID, Email: row.Email}
 		}
+	}
+	if err := r.panelSnapshot(ctx, env, snap); err != nil {
+		return nil, full, splitAdmitted, err
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()

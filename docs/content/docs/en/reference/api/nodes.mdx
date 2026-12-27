@@ -51,6 +51,52 @@ _openapi:
         clear it.'
       url: '#replace-a-nodes-connection-details-apitoken-is-write-only-omit-it-or-send-an-empty-string-to-keep-the-stored-token-set-clearapitokentrue-to-clear-it'
     - depth: 2
+      title: Panels that use this server as a node, with their clients, online count
+        and usage here.
+      url: '#panels-that-use-this-server-as-a-node-with-their-clients-online-count-and-usage-here'
+    - depth: 2
+      title: Rename a connected panel. The panel uses the name to suggest new client
+        names.
+      url: '#rename-a-connected-panel-the-panel-uses-the-name-to-suggest-new-client-names'
+    - depth: 2
+      title: Disconnect a panel, which removes the clients only it has here, or let it
+        connect again.
+      url: '#disconnect-a-panel-which-removes-the-clients-only-it-has-here-or-let-it-connect-again'
+    - depth: 2
+      title: Forget a disconnected panel. Its next request registers it again.
+      url: '#forget-a-disconnected-panel-its-next-request-registers-it-again'
+    - depth: 2
+      title: One page of the clients a connected panel has on this server.
+      url: '#one-page-of-the-clients-a-connected-panel-has-on-this-server'
+    - depth: 2
+      title: Clients of a connected panel that were not added, with the reason.
+      url: '#clients-of-a-connected-panel-that-were-not-added-with-the-reason'
+    - depth: 2
+      title: Give clients on this server to one connected panel, or to none with
+        panelId 0. No client is removed.
+      url: '#give-clients-on-this-server-to-one-connected-panel-or-to-none-with-panelid-0-no-client-is-removed'
+    - depth: 2
+      title: 'Node sync: the calling panel lists its own clients here with a digest of
+        each secret.'
+      url: '#node-sync-the-calling-panel-lists-its-own-clients-here-with-a-digest-of-each-secret'
+    - depth: 2
+      title: 'Node sync: clients of the calling panel that this server did not add.'
+      url: '#node-sync-clients-of-the-calling-panel-that-this-server-did-not-add'
+    - depth: 2
+      title: 'Node sync: decide these clients of the calling panel again.'
+      url: '#node-sync-decide-these-clients-of-the-calling-panel-again'
+    - depth: 2
+      title: Clients of this panel that a node did not add, with the reason and a free
+        new name for each.
+      url: '#clients-of-this-panel-that-a-node-did-not-add-with-the-reason-and-a-free-new-name-for-each'
+    - depth: 2
+      title: Rename refused clients and send them to the node again. Returns the ones
+        that could not be renamed.
+      url: '#rename-refused-clients-and-send-them-to-the-node-again-returns-the-ones-that-could-not-be-renamed'
+    - depth: 2
+      title: Put the refused clients of a node back and ask it to decide them again.
+      url: '#put-the-refused-clients-of-a-node-back-and-ask-it-to-decide-them-again'
+    - depth: 2
       title: Delete a node. Inbounds bound to it are not auto-migrated.
       url: '#delete-a-node-inbounds-bound-to-it-are-not-auto-migrated'
     - depth: 2
@@ -160,6 +206,39 @@ _openapi:
           or send an empty string to keep the stored token; set
           clearApiToken=true to clear it.'
         id: replace-a-nodes-connection-details-apitoken-is-write-only-omit-it-or-send-an-empty-string-to-keep-the-stored-token-set-clearapitokentrue-to-clear-it
+      - content: Panels that use this server as a node, with their clients, online count
+          and usage here.
+        id: panels-that-use-this-server-as-a-node-with-their-clients-online-count-and-usage-here
+      - content: Rename a connected panel. The panel uses the name to suggest new client
+          names.
+        id: rename-a-connected-panel-the-panel-uses-the-name-to-suggest-new-client-names
+      - content: Disconnect a panel, which removes the clients only it has here, or let
+          it connect again.
+        id: disconnect-a-panel-which-removes-the-clients-only-it-has-here-or-let-it-connect-again
+      - content: Forget a disconnected panel. Its next request registers it again.
+        id: forget-a-disconnected-panel-its-next-request-registers-it-again
+      - content: One page of the clients a connected panel has on this server.
+        id: one-page-of-the-clients-a-connected-panel-has-on-this-server
+      - content: Clients of a connected panel that were not added, with the reason.
+        id: clients-of-a-connected-panel-that-were-not-added-with-the-reason
+      - content: Give clients on this server to one connected panel, or to none with
+          panelId 0. No client is removed.
+        id: give-clients-on-this-server-to-one-connected-panel-or-to-none-with-panelid-0-no-client-is-removed
+      - content: 'Node sync: the calling panel lists its own clients here with a digest
+          of each secret.'
+        id: node-sync-the-calling-panel-lists-its-own-clients-here-with-a-digest-of-each-secret
+      - content: 'Node sync: clients of the calling panel that this server did not add.'
+        id: node-sync-clients-of-the-calling-panel-that-this-server-did-not-add
+      - content: 'Node sync: decide these clients of the calling panel again.'
+        id: node-sync-decide-these-clients-of-the-calling-panel-again
+      - content: Clients of this panel that a node did not add, with the reason and a
+          free new name for each.
+        id: clients-of-this-panel-that-a-node-did-not-add-with-the-reason-and-a-free-new-name-for-each
+      - content: Rename refused clients and send them to the node again. Returns the
+          ones that could not be renamed.
+        id: rename-refused-clients-and-send-them-to-the-node-again-returns-the-ones-that-could-not-be-renamed
+      - content: Put the refused clients of a node back and ask it to decide them again.
+        id: put-the-refused-clients-of-a-node-back-and-ask-it-to-decide-them-again
       - content: Delete a node. Inbounds bound to it are not auto-migrated.
         id: delete-a-node-inbounds-bound-to-it-are-not-auto-migrated
       - content: Pause or resume traffic sync with this node.
@@ -240,7 +319,7 @@ export default function Layout(props) {
   return (
     <>
       {props.children}
-      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/nodes/list","method":"get"},{"path":"/panel/api/nodes/overview","method":"get"},{"path":"/panel/api/nodes/mtls/ca","method":"post"},{"path":"/panel/api/nodes/mtls/trustCA","method":"post"},{"path":"/panel/api/nodes/mtls/reloadClient","method":"post"},{"path":"/panel/api/nodes/get/{id}","method":"get"},{"path":"/panel/api/nodes/webCert/{id}","method":"get"},{"path":"/panel/api/nodes/add","method":"post"},{"path":"/panel/api/nodes/update/{id}","method":"post"},{"path":"/panel/api/nodes/del/{id}","method":"post"},{"path":"/panel/api/nodes/setEnable/{id}","method":"post"},{"path":"/panel/api/nodes/test","method":"post"},{"path":"/panel/api/nodes/certFingerprint","method":"post"},{"path":"/panel/api/nodes/inbounds","method":"post"},{"path":"/panel/api/nodes/probe/{id}","method":"post"},{"path":"/panel/api/nodes/restartXray/{id}","method":"post"},{"path":"/panel/api/nodes/restartPanel/{id}","method":"post"},{"path":"/panel/api/nodes/updatePanel","method":"post"},{"path":"/panel/api/nodes/routing","method":"get"},{"path":"/panel/api/nodes/routing","method":"post"},{"path":"/panel/api/nodes/history/{id}/{metric}/{bucket}","method":"get"},{"path":"/panel/api/nodes/pendingDeletes/{id}","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/nodes/list","method":"get"},{"path":"/panel/api/nodes/overview","method":"get"},{"path":"/panel/api/nodes/mtls/ca","method":"post"},{"path":"/panel/api/nodes/mtls/trustCA","method":"post"},{"path":"/panel/api/nodes/mtls/reloadClient","method":"post"},{"path":"/panel/api/nodes/get/{id}","method":"get"},{"path":"/panel/api/nodes/webCert/{id}","method":"get"},{"path":"/panel/api/nodes/add","method":"post"},{"path":"/panel/api/nodes/update/{id}","method":"post"},{"path":"/panel/api/nodes/panels","method":"get"},{"path":"/panel/api/nodes/panels/rename/{id}","method":"post"},{"path":"/panel/api/nodes/panels/setEnable/{id}","method":"post"},{"path":"/panel/api/nodes/panels/del/{id}","method":"post"},{"path":"/panel/api/nodes/panels/clients/{id}","method":"get"},{"path":"/panel/api/nodes/panels/conflicts/{id}","method":"get"},{"path":"/panel/api/nodes/panels/assign","method":"post"},{"path":"/panel/api/nodes/panel/declare","method":"post"},{"path":"/panel/api/nodes/panel/refusals","method":"get"},{"path":"/panel/api/nodes/panel/refusals/clear","method":"post"},{"path":"/panel/api/nodes/refusals","method":"get"},{"path":"/panel/api/nodes/refusals/rename","method":"post"},{"path":"/panel/api/nodes/refusals/retry/{id}","method":"post"},{"path":"/panel/api/nodes/del/{id}","method":"post"},{"path":"/panel/api/nodes/setEnable/{id}","method":"post"},{"path":"/panel/api/nodes/test","method":"post"},{"path":"/panel/api/nodes/certFingerprint","method":"post"},{"path":"/panel/api/nodes/inbounds","method":"post"},{"path":"/panel/api/nodes/probe/{id}","method":"post"},{"path":"/panel/api/nodes/restartXray/{id}","method":"post"},{"path":"/panel/api/nodes/restartPanel/{id}","method":"post"},{"path":"/panel/api/nodes/updatePanel","method":"post"},{"path":"/panel/api/nodes/routing","method":"get"},{"path":"/panel/api/nodes/routing","method":"post"},{"path":"/panel/api/nodes/history/{id}/{metric}/{bucket}","method":"get"},{"path":"/panel/api/nodes/pendingDeletes/{id}","method":"post"}]} showTitle />
     </>
   );
 }

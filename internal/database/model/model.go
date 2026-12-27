@@ -89,6 +89,8 @@ type Inbound struct {
 	// Transport only: a scoped push keeps the node's clients it neither lists nor names as removed.
 	RosterScoped   bool     `json:"-" form:"rosterScoped" gorm:"-"`
 	RemovedClients []string `json:"-" form:"removedClients" gorm:"-"`
+	// MirroredClients are those the pushing panel knows only from this node.
+	MirroredClients []string `json:"-" form:"mirroredClients" gorm:"-"`
 	// Highest removal row a push carries, which its delivery acknowledges.
 	RosterRemovalMark int64 `json:"-" form:"-" gorm:"-"`
 
@@ -998,6 +1000,14 @@ type Node struct {
 	InboundsAdoptedAt int64 `json:"-" gorm:"column:inbounds_adopted_at;default:0"`
 
 	DownNotified bool `json:"-" gorm:"column:down_notified;default:false"`
+
+	// PanelCut means the node has disconnected this panel; PanelEpoch is the last one declared.
+	PanelCut   bool `json:"panelCut" gorm:"column:panel_cut;default:false"`
+	PanelEpoch int  `json:"-" gorm:"column:panel_epoch;default:0"`
+	// PanelName is what the node's admin calls this panel; it seeds rename suggestions.
+	PanelName string `json:"-" gorm:"column:panel_name"`
+	// AttachAllClients keeps every client of this panel on the node's inbounds.
+	AttachAllClients bool `json:"attachAllClients" gorm:"column:attach_all_clients;default:false"`
 
 	InboundCount int `json:"inboundCount" gorm:"-" example:"5"`
 	ClientCount  int `json:"clientCount" gorm:"-" example:"27"`

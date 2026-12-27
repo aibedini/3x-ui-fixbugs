@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
+import { MemoryRouter } from 'react-router';
 import NodesPage from '@/pages/nodes/NodesPage';
 import { HttpUtil, Msg } from '@/utils';
 import { makeTestQueryClient, renderWithProviders } from './test-utils';
@@ -123,7 +124,12 @@ it('lists a sub-node, which carries no connection settings, beside the node that
     });
   });
   try {
-    renderWithProviders(<NodesPage />, { queryClient: makeTestQueryClient() });
+    renderWithProviders(
+      <MemoryRouter>
+        <NodesPage />
+      </MemoryRouter>,
+      { queryClient: makeTestQueryClient() },
+    );
     await screen.findByRole('row', { name: /mid-node/ });
     expect(screen.getByRole('row', { name: /leaf-of-mid/ })).toBeTruthy();
   } finally {

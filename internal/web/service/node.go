@@ -57,6 +57,8 @@ type HeartbeatPatch struct {
 	NetUp     uint64
 	NetDown   uint64
 	LastError string
+	// PanelCut means the node answered that it has disconnected this panel.
+	PanelCut bool
 	// XrayState and XrayError come from the remote /panel/api/server/status when the
 	// panel API is reachable. They allow distinguishing panel connectivity from
 	// Xray core health on the node.
@@ -512,6 +514,13 @@ func (s *NodeService) UpdateFromRequest(id int, req *NodeMutationRequest) error 
 		"inbound_tags":          string(inboundTagsJSON),
 		"outbound_tag":          in.OutboundTag,
 	}
+	if req.AttachAllClients != nil {
+		updates["attach_all_clients"] = *req.AttachAllClients
+	}
+	// Another server, or another token for it, has not heard this panel's clients.
+	if existing.Address != in.Address || existing.Port != in.Port || existing.BasePath != in.BasePath || existing.ApiToken != apiToken {
+		updates["panel_cut"], updates["panel_epoch"], updates["panel_name"] = false, 0, ""
+	}
 	nothingToPush, err := s.saveNodeUpdate(db, id, in, updates)
 	if err != nil {
 		return err
@@ -897,6 +906,9 @@ func (s *NodeService) Delete(id int) error {
 			return err
 		}
 		if err := tx.Where("node_id = ?", id).Delete(&model.NodePendingClientDelete{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("node_id = ?", id).Delete(&model.NodeClientRefusal{}).Error; err != nil {
 			return err
 		}
 		if err := tx.Where("node_id = ?", id).Delete(&model.NodeClientReplica{}).Error; err != nil {
@@ -1312,6 +1324,10 @@ func (s *NodeService) updateHeartbeat(ctx context.Context, id int, sampled *mode
 		"xray_state":          p.XrayState,
 		"xray_error":          p.XrayError,
 	}
+	// An unreachable node says nothing about the cut, so only an answer changes it.
+	if p.PanelCut || p.Status == "online" {
+		updates["panel_cut"] = p.PanelCut
+	}
 	// Only learn the GUID; never clear a known one if an old build reports none.
 	if p.Guid != "" {
 		updates["guid"] = p.Guid
@@ -1415,6 +1431,10 @@ func (s *NodeService) updateHeartbeat(ctx context.Context, id int, sampled *mode
 	}
 	if p.Guid != "" {
 		s.warnOnDuplicateGuid(id, p.Guid)
+	}
+	// Subscriptions leave out the inbounds of a node that has cut this panel off.
+	if sampled != nil && old.PanelCut != p.PanelCut && (p.PanelCut || p.Status == "online") {
+		InvalidateSubData()
 	}
 	peerChanged := p.Guid != "" && (old.Guid != p.Guid || (p.UptimeSecs > 0 && p.UptimeSecs < old.UptimeSecs))
 	if p.Status != "online" || peerChanged {
@@ -1822,6 +1842,7 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string,
 	} else {
 		req.Header.Set("Accept", "application/json")
 	}
+	runtime.SetPanelIdentity(req.Header)
 	if online {
 		req.Header.Set(xray.NodeOnlineHeader, xray.NodeOnlineVersion)
 	}
@@ -1849,6 +1870,9 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string,
 				(caps != "" && !slices.Contains(strings.Split(caps, ","), wirecodec.CapProtobuf))
 		}
 		patch.LastError = fmt.Sprintf("HTTP %d from remote panel", resp.StatusCode)
+		if resp.StatusCode == http.StatusForbidden && refusalCode(resp) == wirecodec.PanelDisconnectedCode {
+			patch.PanelCut, patch.LastError = true, "disconnected by the node"
+		}
 		return patch, errors.New(patch.LastError)
 	}
 
@@ -1996,6 +2020,28 @@ func (s *NodeService) probe(ctx context.Context, n *model.Node, proxyURL string,
 	patch.configLimitHeader = resp.Header.Get(wirecodec.ConfigLimitHeader)
 	patch.capsObserved = true
 	return patch, nil
+}
+
+// refusalCode reads the code of a refusal, in either envelope form.
+func refusalCode(resp *http.Response) string {
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxProbeBodyBytes))
+	if err != nil {
+		return ""
+	}
+	if wirecodec.IsProtobufMediaType(resp.Header.Get("Content-Type")) {
+		envelope, err := nodepb.UnmarshalEnvelopeBounded(raw, nodepb.DefaultEnvelopeLimits)
+		if err != nil {
+			return ""
+		}
+		return envelope.Code
+	}
+	var envelope struct {
+		Code string `json:"code"`
+	}
+	if json.Unmarshal(raw, &envelope) != nil {
+		return ""
+	}
+	return envelope.Code
 }
 
 type ProbeResultUI struct {

@@ -9,6 +9,7 @@ const HIDDEN_COLUMNS_KEY = 'clientsHiddenColumns';
 const HIDEABLE_CLIENT_COLUMNS = [
   'actionsEnable',
   'group',
+  'panel',
   'inboundIds',
   'expiryTime',
   'statusSpeed',

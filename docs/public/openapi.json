@@ -2933,6 +2933,13 @@
             "example": 25,
             "type": "integer"
           },
+          "panels": {
+            "description": "Panels lists the connected panels; empty hides the column and filter.",
+            "items": {
+              "$ref": "#/components/schemas/ClientPanel"
+            },
+            "type": "array"
+          },
           "summary": {
             "$ref": "#/components/schemas/ClientsSummary"
           },
@@ -2947,8 +2954,32 @@
           "items",
           "page",
           "pageSize",
+          "panels",
           "summary",
           "total"
+        ],
+        "type": "object"
+      },
+      "ClientPanel": {
+        "description": "ClientPanel names a connected panel on the clients page.",
+        "properties": {
+          "id": {
+            "example": 1,
+            "type": "integer"
+          },
+          "name": {
+            "example": "office-panel",
+            "type": "string"
+          },
+          "state": {
+            "example": "active",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state"
         ],
         "type": "object"
       },
@@ -3123,6 +3154,46 @@
         ],
         "type": "object"
       },
+      "ClientRefusal": {
+        "description": "ClientRefusal is one of this panel's clients a node would not take.",
+        "properties": {
+          "email": {
+            "example": "alice",
+            "type": "string"
+          },
+          "nodeId": {
+            "example": 1,
+            "type": "integer"
+          },
+          "nodeName": {
+            "example": "node-1",
+            "type": "string"
+          },
+          "reason": {
+            "example": "name_used_by_panel",
+            "type": "string"
+          },
+          "seenAt": {
+            "example": 1767225600000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "suggestion": {
+            "description": "Suggestion is a name nobody on this panel has.",
+            "example": "alice-office",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "nodeId",
+          "nodeName",
+          "reason",
+          "seenAt",
+          "suggestion"
+        ],
+        "type": "object"
+      },
       "ClientRenewalPreview": {
         "properties": {
           "canRenew": {
@@ -3271,6 +3342,16 @@
           "limitIp": {
             "example": 0,
             "type": "integer"
+          },
+          "panels": {
+            "description": "Panels are the connected panels that have this client here.",
+            "example": [
+              1
+            ],
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
           },
           "reset": {
             "example": 0,
@@ -5680,6 +5761,10 @@
           "allowPrivateAddress": {
             "type": "boolean"
           },
+          "attachAllClients": {
+            "description": "AttachAllClients keeps every client of this panel on the node's inbounds.",
+            "type": "boolean"
+          },
           "basePath": {
             "example": "/",
             "type": "string"
@@ -5784,6 +5869,10 @@
           "outboundTag": {
             "type": "string"
           },
+          "panelCut": {
+            "description": "PanelCut means the node has disconnected this panel; PanelEpoch is the last one declared.",
+            "type": "boolean"
+          },
           "panelVersion": {
             "example": "v3.x.x",
             "type": "string"
@@ -5886,6 +5975,7 @@
           "activeCount",
           "address",
           "allowPrivateAddress",
+          "attachAllClients",
           "basePath",
           "clientCount",
           "configDirty",
@@ -5910,6 +6000,7 @@
           "onlineCount",
           "onlineTotalCount",
           "outboundTag",
+          "panelCut",
           "panelVersion",
           "pinnedCertSha256",
           "port",
@@ -6121,6 +6212,11 @@
             "nullable": true,
             "type": "string"
           },
+          "attachAllClients": {
+            "description": "AttachAllClients nil keeps what is stored.",
+            "nullable": true,
+            "type": "boolean"
+          },
           "basePath": {
             "type": "string"
           },
@@ -6260,6 +6356,160 @@
           "fleet",
           "master",
           "nodes"
+        ],
+        "type": "object"
+      },
+      "NodePanelClientPage": {
+        "description": "NodePanelClientPage is one page of a panel's clients.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NodePanelClientView"
+            },
+            "type": "array"
+          },
+          "total": {
+            "example": 128,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "NodePanelClientView": {
+        "description": "NodePanelClientView is one of a panel's clients on this server.",
+        "properties": {
+          "email": {
+            "example": "alice",
+            "type": "string"
+          },
+          "enable": {
+            "example": true,
+            "type": "boolean"
+          },
+          "inbounds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "lastOnline": {
+            "example": 1767225600000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "online": {
+            "example": false,
+            "type": "boolean"
+          },
+          "usage": {
+            "example": 1048576,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "email",
+          "enable",
+          "inbounds",
+          "lastOnline",
+          "online",
+          "usage"
+        ],
+        "type": "object"
+      },
+      "NodePanelConflict": {
+        "description": "NodePanelConflict is a client this server refused from a panel.",
+        "properties": {
+          "email": {
+            "example": "alice",
+            "type": "string"
+          },
+          "reason": {
+            "example": "name_used_by_panel",
+            "type": "string"
+          },
+          "seenAt": {
+            "example": 1767225600000,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "email",
+          "reason",
+          "seenAt"
+        ],
+        "type": "object"
+      },
+      "NodePanelView": {
+        "description": "NodePanelView is one connected panel as this server's admin sees it.",
+        "properties": {
+          "address": {
+            "example": "192.0.2.10",
+            "type": "string"
+          },
+          "clientCount": {
+            "example": 128,
+            "type": "integer"
+          },
+          "conflictCount": {
+            "example": 0,
+            "type": "integer"
+          },
+          "createdAt": {
+            "example": 1767225600000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "exclusiveCount": {
+            "description": "ExclusiveCount is how many clients switching the panel off would remove.",
+            "example": 120,
+            "type": "integer"
+          },
+          "id": {
+            "example": 1,
+            "type": "integer"
+          },
+          "lastSeenAt": {
+            "example": 1767225600000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "example": "office-panel",
+            "type": "string"
+          },
+          "onlineCount": {
+            "example": 12,
+            "type": "integer"
+          },
+          "state": {
+            "example": "active",
+            "type": "string"
+          },
+          "usage": {
+            "example": 1073741824,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "address",
+          "clientCount",
+          "conflictCount",
+          "createdAt",
+          "exclusiveCount",
+          "id",
+          "lastSeenAt",
+          "name",
+          "onlineCount",
+          "state",
+          "usage"
         ],
         "type": "object"
       },
@@ -6698,6 +6948,10 @@
             "example": false,
             "type": "boolean"
           },
+          "attachAllClients": {
+            "example": false,
+            "type": "boolean"
+          },
           "basePath": {
             "example": "/",
             "type": "string"
@@ -6827,6 +7081,10 @@
             "example": "direct",
             "type": "string"
           },
+          "panelCut": {
+            "example": false,
+            "type": "boolean"
+          },
           "panelVersion": {
             "example": "v3.x.x",
             "type": "string"
@@ -6917,6 +7175,7 @@
           "activeCount",
           "address",
           "allowPrivateAddress",
+          "attachAllClients",
           "basePath",
           "clientCount",
           "configDirty",
@@ -6942,6 +7201,7 @@
           "onlineCount",
           "onlineTotalCount",
           "outboundTag",
+          "panelCut",
           "panelVersion",
           "pinnedCertSha256",
           "port",
@@ -13889,6 +14149,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "panel",
+            "in": "query",
+            "required": false,
+            "description": "Connected panel IDs as CSV; \"none\" matches clients of no panel.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -13932,6 +14201,9 @@
                         ],
                         "limitHwid": 0,
                         "limitIp": 0,
+                        "panels": [
+                          1
+                        ],
                         "reset": 0,
                         "resetDay": 0,
                         "resetMax": 0,
@@ -13944,6 +14216,13 @@
                     ],
                     "page": 1,
                     "pageSize": 25,
+                    "panels": [
+                      {
+                        "id": 1,
+                        "name": "office-panel",
+                        "state": "active"
+                      }
+                    ],
                     "summary": {
                       "active": 1850,
                       "deactive": [
@@ -18669,6 +18948,7 @@
                       "activeCount": 20,
                       "address": "node.example.com",
                       "allowPrivateAddress": false,
+                      "attachAllClients": false,
                       "basePath": "/",
                       "clientCount": 25,
                       "configDirty": false,
@@ -18698,6 +18978,7 @@
                       "onlineObservation": null,
                       "onlineTotalCount": 9,
                       "outboundTag": "direct",
+                      "panelCut": false,
                       "panelVersion": "v3.x.x",
                       "parentGuid": "",
                       "pinnedCertSha256": "",
@@ -18945,6 +19226,7 @@
                     "activeCount": 20,
                     "address": "node.example.com",
                     "allowPrivateAddress": false,
+                    "attachAllClients": false,
                     "basePath": "/",
                     "clientCount": 25,
                     "configDirty": false,
@@ -18974,6 +19256,7 @@
                     "onlineObservation": null,
                     "onlineTotalCount": 9,
                     "outboundTag": "direct",
+                    "panelCut": false,
                     "panelVersion": "v3.x.x",
                     "parentGuid": "",
                     "pinnedCertSha256": "",
@@ -19105,6 +19388,7 @@
                     "activeCount": 20,
                     "address": "node.example.com",
                     "allowPrivateAddress": false,
+                    "attachAllClients": false,
                     "basePath": "/",
                     "clientCount": 25,
                     "configDirty": false,
@@ -19134,6 +19418,7 @@
                     "onlineObservation": null,
                     "onlineTotalCount": 9,
                     "outboundTag": "direct",
+                    "panelCut": false,
                     "panelVersion": "v3.x.x",
                     "parentGuid": "",
                     "pinnedCertSha256": "",
@@ -19203,6 +19488,680 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/panels": {
+      "get": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Panels that use this server as a node, with their clients, online count and usage here.",
+        "operationId": "get_panel_api_nodes_panels",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NodePanelView"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "address": "192.0.2.10",
+                      "clientCount": 128,
+                      "conflictCount": 0,
+                      "createdAt": 1767225600000,
+                      "exclusiveCount": 120,
+                      "id": 1,
+                      "lastSeenAt": 1767225600000,
+                      "name": "office-panel",
+                      "onlineCount": 12,
+                      "state": "active",
+                      "usage": 1073741824
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/panels/rename/{id}": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Rename a connected panel. The panel uses the name to suggest new client names.",
+        "operationId": "post_panel_api_nodes_panels_rename_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Connected panel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "name": "office"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/panels/setEnable/{id}": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Disconnect a panel, which removes the clients only it has here, or let it connect again.",
+        "operationId": "post_panel_api_nodes_panels_setEnable_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Connected panel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "enable": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/panels/del/{id}": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Forget a disconnected panel. Its next request registers it again.",
+        "operationId": "post_panel_api_nodes_panels_del_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Connected panel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/panels/clients/{id}": {
+      "get": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "One page of the clients a connected panel has on this server.",
+        "operationId": "get_panel_api_nodes_panels_clients_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Connected panel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "1-indexed page.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "description": "Rows per page, at most 100.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Part of a client name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "$ref": "#/components/schemas/NodePanelClientPage"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "items": [
+                      {
+                        "email": "alice",
+                        "enable": true,
+                        "inbounds": [
+                          ""
+                        ],
+                        "lastOnline": 1767225600000,
+                        "online": false,
+                        "usage": 1048576
+                      }
+                    ],
+                    "total": 128
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/panels/conflicts/{id}": {
+      "get": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Clients of a connected panel that were not added, with the reason.",
+        "operationId": "get_panel_api_nodes_panels_conflicts_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Connected panel ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NodePanelConflict"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "email": "alice",
+                      "reason": "name_used_by_panel",
+                      "seenAt": 1767225600000
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/panels/assign": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Give clients on this server to one connected panel, or to none with panelId 0. No client is removed.",
+        "operationId": "post_panel_api_nodes_panels_assign",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "emails": [
+                  "alice"
+                ],
+                "panelId": 1
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/panel/declare": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Node sync: the calling panel lists its own clients here with a digest of each secret.",
+        "operationId": "post_panel_api_nodes_panel_declare",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "epoch": 1,
+                "clients": [
+                  {
+                    "email": "alice",
+                    "inbounds": [
+                      {
+                        "tag": "in-443",
+                        "credential": "sha256-hex"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/panel/refusals": {
+      "get": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Node sync: clients of the calling panel that this server did not add.",
+        "operationId": "get_panel_api_nodes_panel_refusals",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NodePanelConflict"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "email": "alice",
+                      "reason": "name_used_by_panel",
+                      "seenAt": 1767225600000
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/panel/refusals/clear": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Node sync: decide these clients of the calling panel again.",
+        "operationId": "post_panel_api_nodes_panel_refusals_clear",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "emails": [
+                  "alice"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/refusals": {
+      "get": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Clients of this panel that a node did not add, with the reason and a free new name for each.",
+        "operationId": "get_panel_api_nodes_refusals",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ClientRefusal"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": [
+                    {
+                      "email": "alice",
+                      "nodeId": 1,
+                      "nodeName": "node-1",
+                      "reason": "name_used_by_panel",
+                      "seenAt": 1767225600000,
+                      "suggestion": "alice-office"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/refusals/rename": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Rename refused clients and send them to the node again. Returns the ones that could not be renamed.",
+        "operationId": "post_panel_api_nodes_refusals_rename",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "nodeId": 1,
+                "items": [
+                  {
+                    "email": "alice",
+                    "newEmail": "alice-office"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/nodes/refusals/retry/{id}": {
+      "post": {
+        "tags": [
+          "Nodes"
+        ],
+        "summary": "Put the refused clients of a node back and ask it to decide them again.",
+        "operationId": "post_panel_api_nodes_refusals_retry_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Node ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful response",
@@ -25643,6 +26602,7 @@
                   "activeCount": 20,
                   "address": "node.example.com",
                   "allowPrivateAddress": false,
+                  "attachAllClients": false,
                   "basePath": "/",
                   "clientCount": 25,
                   "configDirty": false,
@@ -25672,6 +26632,7 @@
                   "onlineObservation": null,
                   "onlineTotalCount": 9,
                   "outboundTag": "direct",
+                  "panelCut": false,
                   "panelVersion": "v3.x.x",
                   "parentGuid": "",
                   "pinnedCertSha256": "",

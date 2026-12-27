@@ -1250,3 +1250,31 @@ func TestDecodeSnapshotInboundRowParityAndBounds(t *testing.T) {
 		t.Fatalf("decodeSnapshotInboundPart valid = %+v (%v)", part, err)
 	}
 }
+
+// A node that starts hiding other panels' clients refuses its unfiltered snapshot,
+// also from a panel that already reads it in parts.
+func TestSplitSnapshotPanelFallsBackToFilteredLists(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch req.URL.Path {
+		case "/panel/api/inbounds/trafficSnapshot":
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"success":false,"code":"panel_filtered"}`))
+		case "/panel/api/inbounds/list":
+			_, _ = w.Write([]byte(`{"success":true,"obj":[{"id":1,"tag":"in"}]}`))
+		default:
+			_, _ = w.Write([]byte(`{"success":true,"obj":{}}`))
+		}
+	}))
+	defer srv.Close()
+	r := NewRemote(nodeForPlainServer(t, srv, "verify", "token"), nil)
+	seedSplitRemoteForTest(r, wirecodec.CapTrafficSnapshot+","+wirecodec.CapTrafficSnapshotStructureParts, false, true)
+
+	snap, err := r.FetchTrafficSnapshot(context.Background())
+	if err != nil {
+		t.Fatalf("fetch: %v", err)
+	}
+	if len(snap.Inbounds) != 1 || snap.Inbounds[0].Tag != "in" {
+		t.Fatalf("inbounds = %+v", snap.Inbounds)
+	}
+}

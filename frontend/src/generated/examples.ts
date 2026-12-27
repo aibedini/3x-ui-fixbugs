@@ -780,6 +780,9 @@ export const EXAMPLES: Record<string, unknown> = {
         ],
         "limitHwid": 0,
         "limitIp": 0,
+        "panels": [
+          1
+        ],
         "reset": 0,
         "resetDay": 0,
         "resetMax": 0,
@@ -792,6 +795,13 @@ export const EXAMPLES: Record<string, unknown> = {
     ],
     "page": 1,
     "pageSize": 25,
+    "panels": [
+      {
+        "id": 1,
+        "name": "office-panel",
+        "state": "active"
+      }
+    ],
     "summary": {
       "active": 1850,
       "deactive": [
@@ -809,6 +819,11 @@ export const EXAMPLES: Record<string, unknown> = {
       "total": 2000
     },
     "total": 2000
+  },
+  "ClientPanel": {
+    "id": 1,
+    "name": "office-panel",
+    "state": "active"
   },
   "ClientRecord": {
     "adTag": "",
@@ -863,6 +878,14 @@ export const EXAMPLES: Record<string, unknown> = {
       }
     ]
   },
+  "ClientRefusal": {
+    "email": "alice",
+    "nodeId": 1,
+    "nodeName": "node-1",
+    "reason": "name_used_by_panel",
+    "seenAt": 1767225600000,
+    "suggestion": "alice-office"
+  },
   "ClientRenewalPreview": {
     "canRenew": true,
     "delayedStart": false,
@@ -898,6 +921,9 @@ export const EXAMPLES: Record<string, unknown> = {
     ],
     "limitHwid": 0,
     "limitIp": 0,
+    "panels": [
+      1
+    ],
     "reset": 0,
     "resetDay": 0,
     "resetMax": 0,
@@ -1556,6 +1582,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "activeCount": 23,
     "address": "node1.example.com",
     "allowPrivateAddress": false,
+    "attachAllClients": false,
     "basePath": "/",
     "clientCount": 27,
     "configDirty": false,
@@ -1582,6 +1609,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "onlineCount": 3,
     "onlineTotalCount": 7,
     "outboundTag": "",
+    "panelCut": false,
     "panelVersion": "v3.x.x",
     "parentGuid": "",
     "pinnedCertSha256": "",
@@ -1654,6 +1682,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "address": "",
     "allowPrivateAddress": false,
     "apiToken": null,
+    "attachAllClients": null,
     "basePath": "",
     "clearApiToken": false,
     "enable": false,
@@ -1706,6 +1735,49 @@ export const EXAMPLES: Record<string, unknown> = {
     "nodes": [
       null
     ]
+  },
+  "NodePanelClientPage": {
+    "items": [
+      {
+        "email": "alice",
+        "enable": true,
+        "inbounds": [
+          ""
+        ],
+        "lastOnline": 1767225600000,
+        "online": false,
+        "usage": 1048576
+      }
+    ],
+    "total": 128
+  },
+  "NodePanelClientView": {
+    "email": "alice",
+    "enable": true,
+    "inbounds": [
+      ""
+    ],
+    "lastOnline": 1767225600000,
+    "online": false,
+    "usage": 1048576
+  },
+  "NodePanelConflict": {
+    "email": "alice",
+    "reason": "name_used_by_panel",
+    "seenAt": 1767225600000
+  },
+  "NodePanelView": {
+    "address": "192.0.2.10",
+    "clientCount": 128,
+    "conflictCount": 0,
+    "createdAt": 1767225600000,
+    "exclusiveCount": 120,
+    "id": 1,
+    "lastSeenAt": 1767225600000,
+    "name": "office-panel",
+    "onlineCount": 12,
+    "state": "active",
+    "usage": 1073741824
   },
   "NodePendingDeleteItem": {
     "bindingStage": "unbound",
@@ -1839,6 +1911,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "activeCount": 20,
     "address": "node.example.com",
     "allowPrivateAddress": false,
+    "attachAllClients": false,
     "basePath": "/",
     "clientCount": 25,
     "configDirty": false,
@@ -1868,6 +1941,7 @@ export const EXAMPLES: Record<string, unknown> = {
     "onlineObservation": null,
     "onlineTotalCount": 9,
     "outboundTag": "direct",
+    "panelCut": false,
     "panelVersion": "v3.x.x",
     "parentGuid": "",
     "pinnedCertSha256": "",

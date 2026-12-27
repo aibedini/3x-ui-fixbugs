@@ -1232,7 +1232,13 @@
       "fieldLimitHwid": "HWID 上限",
       "fieldAdTag": "廣告標籤",
       "fieldGroup": "分組",
-      "changes": "變更"
+      "changes": "變更",
+      "panel": "面板",
+      "noPanel": "無面板",
+      "setPanel": "設定面板",
+      "setPanelTitle": "為 {count} 個客戶端設定面板",
+      "setPanelHint": "所選面板將在本伺服器上管理這些客戶端。不會刪除任何客戶端。",
+      "panelSet": "面板已設定。"
     },
     "groups": {
       "name": "名稱",
@@ -1498,6 +1504,62 @@
           "verificationOnly": "Verification only",
           "bound": "Bound"
         }
+      },
+      "attachAll": "讓我的所有客戶端都可使用此節點",
+      "attachAllHint": "包括現在和以後新增的所有客戶端。",
+      "cutByNode": "已被節點中斷連線",
+      "panels": {
+        "tabNodes": "節點",
+        "tab": "已連線的面板",
+        "intro": "這些面板將本伺服器用作節點。關閉某個面板時，僅刪除只屬於它的客戶端。",
+        "empty": "還沒有其他面板使用本伺服器。連線方法：",
+        "stepToken": "在此建立 API 權杖。",
+        "stepAdd": "在另一個面板中開啟「節點」，選擇「新增節點」，輸入本伺服器位址和權杖。",
+        "openTokens": "開啟 API 權杖",
+        "lastSeen": "最後連線",
+        "status": {
+          "online": "在線",
+          "offline": "離線",
+          "disconnected": "已關閉"
+        },
+        "offTitle": "關閉 {name}？",
+        "offBody": "將從本伺服器刪除 {count} 個客戶端，它們會立即失去存取權限。其他面板也擁有的客戶端保留。之後可以重新開啟。",
+        "offConfirm": "關閉",
+        "switchedOff": "已關閉 {name}。刪除的客戶端：{count}。",
+        "deleteTitle": "將 {name} 從清單中移除？",
+        "deleteBody": "它再次連線時會以開啟狀態重新出現。若要阻止它，請保持關閉。",
+        "rename": "重新命名",
+        "renameHint": "該名稱顯示在此處，並用於向該面板建議新的客戶端名稱。",
+        "panelName": "面板名稱",
+        "nameTaken": "已有其他已連線面板使用此名稱。",
+        "notAdded": "未新增：{count}",
+        "notAddedTitle": "{name} 中未新增的客戶端",
+        "notAddedIntro": "本伺服器上的客戶端名稱必須唯一。{name} 的管理員會看到這些客戶端並可重新命名，之後會自動新增。",
+        "reasonByPanel": "此名稱已被其他面板的客戶端使用。",
+        "reasonOnNode": "此名稱已被本伺服器的客戶端使用。",
+        "reasonAddress": "隧道位址在本伺服器上已被使用。",
+        "inbounds": "入站",
+        "lastOnline": "最後在線",
+        "searchClients": "搜尋客戶端",
+        "noClients": "尚無客戶端。",
+        "showClients": "顯示客戶端",
+        "showInClients": "在客戶端頁面查看"
+      },
+      "refused": {
+        "refusedTitle": "未新增到 {name} 的客戶端",
+        "refusedIntro": "{name} 要求每個客戶端名稱唯一。重新命名這些客戶端後會自動新增。",
+        "renameKeeps": "訂閱連結、配額和已用流量保持不變。僅設定中顯示的客戶端名稱改變。",
+        "allAdded": "所有客戶端均已新增。",
+        "newName": "{name} 的新名稱",
+        "renameAndAdd": "重新命名並新增",
+        "renameAll": "全部重新命名",
+        "retry": "重試",
+        "show": "查看",
+        "notAddedTitle": "未新增到節點",
+        "savedByPanel": "名稱「{client}」在 {name} 上已被其他面板的客戶端使用。重新命名後會自動新增。",
+        "savedOnNode": "名稱「{client}」已被 {name} 自身的客戶端使用。重新命名後會自動新增。",
+        "savedAddress": "「{client}」的隧道位址在 {name} 上已被使用。變更位址後會自動新增。",
+        "bulkResult": "已新增 {added} 個，{refused} 個因名稱問題未新增"
       }
     },
     "settings": {

@@ -637,6 +637,9 @@ func (s *ClientService) BulkDetach(inboundSvc *InboundService, emails []string, 
 			recordErr("%s: %v", email, err)
 			continue
 		}
+		if err := forgetClientRefusals(rec.Id, inboundIds); err != nil {
+			recordErr("%s: %v", email, err)
+		}
 		currentIds, err := s.GetInboundIdsForRecord(rec.Id)
 		if err != nil {
 			recordErr("%s: %v", email, err)

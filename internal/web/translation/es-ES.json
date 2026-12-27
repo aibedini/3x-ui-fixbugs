@@ -1232,7 +1232,13 @@
       "fieldLimitHwid": "Límite de HWID",
       "fieldAdTag": "Etiqueta publicitaria",
       "fieldGroup": "Grupo",
-      "changes": "Cambios"
+      "changes": "Cambios",
+      "panel": "Panel",
+      "noPanel": "Sin panel",
+      "setPanel": "Asignar panel",
+      "setPanelTitle": "Asignar panel a {count} clientes",
+      "setPanelHint": "El panel elegido gestiona estos clientes en este servidor. No se elimina ningún cliente.",
+      "panelSet": "Panel asignado."
     },
     "groups": {
       "name": "Nombre",
@@ -1498,6 +1504,62 @@
           "verificationOnly": "Verification only",
           "bound": "Bound"
         }
+      },
+      "attachAll": "Dar acceso a este nodo a todos mis clientes",
+      "attachAllHint": "Los actuales y los que añada después.",
+      "cutByNode": "Desconectado por el nodo",
+      "panels": {
+        "tabNodes": "Nodos",
+        "tab": "Paneles conectados",
+        "intro": "Estos paneles usan este servidor como nodo. Si apaga uno, solo se eliminan los clientes que son exclusivamente suyos.",
+        "empty": "Ningún otro panel usa todavía este servidor. Para conectar uno:",
+        "stepToken": "Cree aquí un token de API.",
+        "stepAdd": "En el otro panel, abra Nodos, elija Añadir nodo e introduzca la dirección de este servidor y el token.",
+        "openTokens": "Abrir tokens de API",
+        "lastSeen": "Última conexión",
+        "status": {
+          "online": "En línea",
+          "offline": "Sin conexión",
+          "disconnected": "Apagado"
+        },
+        "offTitle": "¿Apagar {name}?",
+        "offBody": "Se eliminan {count} clientes de este servidor y pierden el acceso de inmediato. Los que también tienen otros paneles permanecen. Puede volver a encenderlo.",
+        "offConfirm": "Apagar",
+        "switchedOff": "{name} apagado. Clientes eliminados: {count}.",
+        "deleteTitle": "¿Quitar {name} de esta lista?",
+        "deleteBody": "Volverá a aparecer, encendido, en cuanto se conecte. Para mantenerlo fuera, déjelo apagado.",
+        "rename": "Cambiar nombre",
+        "renameHint": "El nombre se muestra aquí y se usa para sugerir nuevos nombres de clientes a ese panel.",
+        "panelName": "Nombre del panel",
+        "nameTaken": "Otro panel conectado ya tiene este nombre.",
+        "notAdded": "No añadidos: {count}",
+        "notAddedTitle": "Clientes de {name} que no se añadieron",
+        "notAddedIntro": "Cada nombre de cliente en este servidor debe ser único. El administrador de {name} los ve y puede renombrarlos; después se añaden solos.",
+        "reasonByPanel": "Un cliente de otro panel ya usa este nombre aquí.",
+        "reasonOnNode": "Un cliente de este servidor ya usa este nombre.",
+        "reasonAddress": "La dirección del túnel ya está en uso en este servidor.",
+        "inbounds": "Entradas",
+        "lastOnline": "Última vez en línea",
+        "searchClients": "Buscar clientes",
+        "noClients": "Aún no hay clientes.",
+        "showClients": "Mostrar clientes",
+        "showInClients": "Ver en Clientes"
+      },
+      "refused": {
+        "refusedTitle": "Clientes no añadidos a {name}",
+        "refusedIntro": "{name} necesita un nombre único para cada cliente. Renómbrelos y se añadirán solos.",
+        "renameKeeps": "El enlace de suscripción, la cuota y el tráfico usado no cambian. Solo cambia el nombre del cliente que aparece en sus configuraciones.",
+        "allAdded": "Todos los clientes están añadidos.",
+        "newName": "Nuevo nombre para {name}",
+        "renameAndAdd": "Renombrar y añadir",
+        "renameAll": "Renombrar todos",
+        "retry": "Reintentar",
+        "show": "Mostrar",
+        "notAddedTitle": "No añadido al nodo",
+        "savedByPanel": "El nombre «{client}» ya lo usa en {name} un cliente de otro panel. Renómbrelo y se añadirá solo.",
+        "savedOnNode": "El nombre «{client}» ya lo usa un cliente propio de {name}. Renómbrelo y se añadirá solo.",
+        "savedAddress": "La dirección del túnel de «{client}» ya está en uso en {name}. Cámbiela y se añadirá solo.",
+        "bulkResult": "{added} añadidos, {refused} no añadidos por sus nombres"
       }
     },
     "settings": {

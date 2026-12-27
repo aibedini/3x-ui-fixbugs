@@ -718,6 +718,19 @@ func (j *NodeTrafficSyncJob) syncOne(pollCtx context.Context, mgr *runtime.Manag
 		fail("fetch")
 		return
 	}
+	// The node learns which clients are ours before anything it lists is adopted.
+	if snap.PanelEpoch != 0 && snap.PanelEpoch != n.PanelEpoch {
+		declareCtx, declareCancel := context.WithTimeout(pollCtx, nodeTrafficSyncRequestTimeout)
+		defer declareCancel()
+		if err := j.nodeService.DeclareToNode(declareCtx, n, rt, snap.PanelEpoch); err != nil {
+			logger.Warningf("node traffic sync: declare clients to %s failed, retrying next tick: %v", n.Name, err)
+			fail("fetch")
+			outcome = "declare"
+			return
+		}
+		fail("declared")
+		return
+	}
 	prepareStarted = fetchedAt
 	diagnostic.Stage = "prepare_scope"
 	snap.ManagedAliases = rt.AdoptedInboundAliases()
@@ -767,6 +780,9 @@ func (j *NodeTrafficSyncJob) syncOne(pollCtx context.Context, mgr *runtime.Manag
 	changed, err := j.inboundService.MergeScheduledNodeTraffic(pollCtx, n, snap, onlinePoll, observedAt, stamp, authority, syncCanAdopt, func(metrics *runtime.TrafficSnapshot) {
 		j.recordNodeClientSpeed(pollCtx, n.Id, metrics, time.Now())
 	})
+	if err == nil && (n.AttachAllClients || snap.PanelEpoch != 0) {
+		service.QueueNodeClientSync(n.Id, snap)
+	}
 	if err != nil {
 		if errors.Is(err, service.ErrStaleInboundMovePoll) {
 			outcome = "stale_move"

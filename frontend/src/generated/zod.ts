@@ -745,10 +745,18 @@ export const ClientPageResponseSchema = z.object({
   items: z.array(z.lazy(() => ClientSlimSchema)),
   page: z.number().int(),
   pageSize: z.number().int(),
+  panels: z.array(z.lazy(() => ClientPanelSchema)),
   summary: z.lazy(() => ClientsSummarySchema),
   total: z.number().int(),
 });
 export type ClientPageResponse = z.infer<typeof ClientPageResponseSchema>;
+
+export const ClientPanelSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  state: z.string(),
+});
+export type ClientPanel = z.infer<typeof ClientPanelSchema>;
 
 export const ClientRecordSchema = z.object({
   adTag: z.string(),
@@ -790,6 +798,16 @@ export const ClientRecordSchema = z.object({
 });
 export type ClientRecord = z.infer<typeof ClientRecordSchema>;
 
+export const ClientRefusalSchema = z.object({
+  email: z.string(),
+  nodeId: z.number().int(),
+  nodeName: z.string(),
+  reason: z.string(),
+  seenAt: z.number().int(),
+  suggestion: z.string(),
+});
+export type ClientRefusal = z.infer<typeof ClientRefusalSchema>;
+
 export const ClientRenewalPreviewSchema = z.object({
   canRenew: z.boolean(),
   delayedStart: z.boolean(),
@@ -828,6 +846,7 @@ export const ClientSlimSchema = z.object({
   inboundIds: z.array(z.number().int()),
   limitHwid: z.number().int(),
   limitIp: z.number().int(),
+  panels: z.array(z.number().int()).optional(),
   reset: z.number().int(),
   resetDay: z.number().int(),
   resetMax: z.number().int(),
@@ -1436,6 +1455,7 @@ export const NodeSchema = z.object({
   activeCount: z.number().int(),
   address: z.string(),
   allowPrivateAddress: z.boolean(),
+  attachAllClients: z.boolean(),
   basePath: z.string(),
   clientCount: z.number().int(),
   configDirty: z.boolean(),
@@ -1460,6 +1480,7 @@ export const NodeSchema = z.object({
   onlineCount: z.number().int(),
   onlineTotalCount: z.number().int(),
   outboundTag: z.string(),
+  panelCut: z.boolean(),
   panelVersion: z.string(),
   parentGuid: z.string().optional(),
   pinnedCertSha256: z.string(),
@@ -1532,6 +1553,7 @@ export const NodeMutationRequestSchema = z.object({
   address: z.string(),
   allowPrivateAddress: z.boolean(),
   apiToken: z.string().nullable().optional(),
+  attachAllClients: z.boolean().nullable().optional(),
   basePath: z.string(),
   clearApiToken: z.boolean().optional(),
   enable: z.boolean(),
@@ -1563,6 +1585,44 @@ export const NodeOverviewSchema = z.object({
   nodes: z.array(z.lazy(() => NodeViewSchema).nullable()),
 });
 export type NodeOverview = z.infer<typeof NodeOverviewSchema>;
+
+export const NodePanelClientPageSchema = z.object({
+  items: z.array(z.lazy(() => NodePanelClientViewSchema)),
+  total: z.number().int(),
+});
+export type NodePanelClientPage = z.infer<typeof NodePanelClientPageSchema>;
+
+export const NodePanelClientViewSchema = z.object({
+  email: z.string(),
+  enable: z.boolean(),
+  inbounds: z.array(z.string()),
+  lastOnline: z.number().int(),
+  online: z.boolean(),
+  usage: z.number().int(),
+});
+export type NodePanelClientView = z.infer<typeof NodePanelClientViewSchema>;
+
+export const NodePanelConflictSchema = z.object({
+  email: z.string(),
+  reason: z.string(),
+  seenAt: z.number().int(),
+});
+export type NodePanelConflict = z.infer<typeof NodePanelConflictSchema>;
+
+export const NodePanelViewSchema = z.object({
+  address: z.string(),
+  clientCount: z.number().int(),
+  conflictCount: z.number().int(),
+  createdAt: z.number().int(),
+  exclusiveCount: z.number().int(),
+  id: z.number().int(),
+  lastSeenAt: z.number().int(),
+  name: z.string(),
+  onlineCount: z.number().int(),
+  state: z.string(),
+  usage: z.number().int(),
+});
+export type NodePanelView = z.infer<typeof NodePanelViewSchema>;
 
 export const NodePendingDeleteItemSchema = z.object({
   bindingStage: z.string(),
@@ -1666,6 +1726,7 @@ export const NodeViewSchema = z.object({
   activeCount: z.number().int(),
   address: z.string(),
   allowPrivateAddress: z.boolean(),
+  attachAllClients: z.boolean(),
   basePath: z.string(),
   clientCount: z.number().int(),
   configDirty: z.boolean(),
@@ -1693,6 +1754,7 @@ export const NodeViewSchema = z.object({
   onlineObservation: z.lazy(() => NodeOnlineObservationSchema).nullable().optional(),
   onlineTotalCount: z.number().int(),
   outboundTag: z.string(),
+  panelCut: z.boolean(),
   panelVersion: z.string(),
   parentGuid: z.string().optional(),
   pinnedCertSha256: z.string(),

@@ -74,6 +74,7 @@ export interface ClientQueryParams {
   hasTgId?: 'yes' | 'no' | '';
   hasComment?: 'yes' | 'no' | '';
   group?: string;
+  panel?: string;
 }
 
 const DEFAULT_QUERY: ClientQueryParams = { page: 1, pageSize: 25 };
@@ -131,6 +132,7 @@ function buildQS(p: ClientQueryParams): string {
   if (p.hasTgId) sp.set('hasTgId', p.hasTgId);
   if (p.hasComment) sp.set('hasComment', p.hasComment);
   if (p.group) sp.set('group', p.group);
+  if (p.panel) sp.set('panel', p.panel);
   return sp.toString();
 }
 
@@ -163,6 +165,7 @@ export interface UseClientsOptions {
 // One empty list each: a fresh [] per render is a new identity, which re-renders every table row.
 const NO_CLIENTS: ClientPageResponse['items'] = [];
 const NO_GROUPS: NonNullable<ClientPageResponse['groups']> = [];
+const NO_PANELS: NonNullable<ClientPageResponse['panels']> = [];
 
 export function useClients(options: UseClientsOptions = {}) {
   const withList = options.list ?? true;
@@ -195,7 +198,8 @@ export function useClients(options: UseClientsOptions = {}) {
         (prev.autoRenew ?? '') === (next.autoRenew ?? '') &&
         (prev.hasTgId ?? '') === (next.hasTgId ?? '') &&
         (prev.hasComment ?? '') === (next.hasComment ?? '') &&
-        (prev.group ?? '') === (next.group ?? '')
+        (prev.group ?? '') === (next.group ?? '') &&
+        (prev.panel ?? '') === (next.panel ?? '')
       )
         return prev;
       return next;
@@ -239,6 +243,7 @@ export function useClients(options: UseClientsOptions = {}) {
   const total = listQuery.data?.total ?? 0;
   const filtered = listQuery.data?.filtered ?? 0;
   const allGroups = listQuery.data?.groups ?? NO_GROUPS;
+  const allPanels = listQuery.data?.panels ?? NO_PANELS;
   const fetched = listQuery.data !== undefined || listQuery.isError;
   const fetchError = listQuery.error ? (listQuery.error as Error).message : '';
   // isFetching is deliberately NOT read here. Touching it makes it a tracked
@@ -875,6 +880,7 @@ export function useClients(options: UseClientsOptions = {}) {
     filtered,
     summary,
     allGroups,
+    allPanels,
     hydrate,
     query,
     setQuery,

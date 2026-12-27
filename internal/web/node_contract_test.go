@@ -759,6 +759,15 @@ func TestMasterNodeContract(t *testing.T) {
 					}
 					return nil
 				}, nil},
+				{"A connected panel declares its clients and reads what was refused", []string{"DeclareClients", "ClientRefusals", "ClearClientRefusals"}, func() error {
+					if err := master.DeclareClients(ctx, runtime.PanelDeclare{Epoch: 1, Clients: []runtime.DeclaredClient{}}); err != nil {
+						return fmt.Errorf("declare: %w", err)
+					}
+					if _, err := master.ClientRefusals(ctx); err != nil {
+						return fmt.Errorf("refusals: %w", err)
+					}
+					return master.ClearClientRefusals(ctx, []string{"nobody"})
+				}, nil},
 				{"DelInbound removes the inbound", []string{"DelInbound"}, func() error {
 					return master.DelInbound(ctx, masterInbound("updated", false))
 				}, func(t *testing.T) {

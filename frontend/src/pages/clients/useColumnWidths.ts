@@ -8,6 +8,9 @@ export const MAX_COLUMN_WIDTH = 800;
 
 const SELECTION_COLUMN_WIDTH = 32;
 
+// The connected-panel column only exists with panels, and is not resizable.
+export const PANEL_COLUMN_WIDTH = 96;
+
 export const CLIENT_COLUMN_SIZING = {
   actionsEnable: { defaultWidth: 148, minWidth: 120 },
   email: { defaultWidth: 156, minWidth: 156 },
@@ -43,10 +46,12 @@ export function layOutClientColumns<T>(
   const shown = columns.flatMap(({ key, hidden }) =>
     !hidden && isClientColumnKey(key) ? [key] : [],
   );
-  let taken = shown.reduce(
-    (sum, key) => sum + CLIENT_COLUMN_SIZING[key].defaultWidth,
+  const unsized = columns.reduce(
+    (sum, { key, hidden, width }) =>
+      !hidden && !isClientColumnKey(key) && typeof width === 'number' ? sum + width : sum,
     SELECTION_COLUMN_WIDTH,
   );
+  let taken = shown.reduce((sum, key) => sum + CLIENT_COLUMN_SIZING[key].defaultWidth, unsized);
   const grown = new Map<unknown, string>();
   for (const [key, roomyWidth] of NAME_COLUMN_ROOMY_WIDTHS) {
     if (!shown.includes(key)) continue;
@@ -62,7 +67,7 @@ export function layOutClientColumns<T>(
   const fixedWidth = shown.reduce(
     (sum, key) =>
       grown.has(key) ? sum : sum + (customWidths[key] ?? CLIENT_COLUMN_SIZING[key].defaultWidth),
-    SELECTION_COLUMN_WIDTH,
+    unsized,
   );
   return {
     columns: [

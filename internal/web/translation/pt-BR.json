@@ -1232,7 +1232,13 @@
       "fieldLimitHwid": "Limite de HWID",
       "fieldAdTag": "Tag de anúncio",
       "fieldGroup": "Grupo",
-      "changes": "Alterações"
+      "changes": "Alterações",
+      "panel": "Painel",
+      "noPanel": "Sem painel",
+      "setPanel": "Definir painel",
+      "setPanelTitle": "Definir painel para {count} clientes",
+      "setPanelHint": "O painel escolhido gerencia estes clientes neste servidor. Nenhum cliente é removido.",
+      "panelSet": "Painel definido."
     },
     "groups": {
       "name": "Nome",
@@ -1498,6 +1504,62 @@
           "verificationOnly": "Verification only",
           "bound": "Bound"
         }
+      },
+      "attachAll": "Dar a todos os meus clientes acesso a este nó",
+      "attachAllHint": "Os atuais e todos os que você adicionar depois.",
+      "cutByNode": "Desconectado pelo nó",
+      "panels": {
+        "tabNodes": "Nós",
+        "tab": "Painéis conectados",
+        "intro": "Estes painéis usam este servidor como nó. Ao desligar um, só são removidos os clientes que são apenas dele.",
+        "empty": "Nenhum outro painel usa este servidor ainda. Para conectar um:",
+        "stepToken": "Crie um token de API aqui.",
+        "stepAdd": "No outro painel, abra Nós, escolha Adicionar nó e informe o endereço deste servidor e o token.",
+        "openTokens": "Abrir tokens de API",
+        "lastSeen": "Última conexão",
+        "status": {
+          "online": "Online",
+          "offline": "Offline",
+          "disconnected": "Desligado"
+        },
+        "offTitle": "Desligar {name}?",
+        "offBody": "{count} clientes são removidos deste servidor e perdem o acesso imediatamente. Os que outros painéis também têm permanecem. Você pode religar depois.",
+        "offConfirm": "Desligar",
+        "switchedOff": "{name} desligado. Clientes removidos: {count}.",
+        "deleteTitle": "Remover {name} desta lista?",
+        "deleteBody": "Ele volta à lista, ligado, assim que se conectar. Para mantê-lo fora, deixe-o desligado.",
+        "rename": "Renomear",
+        "renameHint": "O nome aparece aqui e é usado para sugerir novos nomes de clientes a esse painel.",
+        "panelName": "Nome do painel",
+        "nameTaken": "Outro painel conectado já usa este nome.",
+        "notAdded": "Não adicionados: {count}",
+        "notAddedTitle": "Clientes de {name} que não foram adicionados",
+        "notAddedIntro": "Cada nome de cliente neste servidor deve ser único. O administrador de {name} os vê e pode renomeá-los; depois são adicionados automaticamente.",
+        "reasonByPanel": "O nome já é usado aqui por um cliente de outro painel.",
+        "reasonOnNode": "O nome já é usado por um cliente deste servidor.",
+        "reasonAddress": "O endereço do túnel já está em uso neste servidor.",
+        "inbounds": "Entradas",
+        "lastOnline": "Última vez online",
+        "searchClients": "Buscar clientes",
+        "noClients": "Ainda não há clientes.",
+        "showClients": "Mostrar clientes",
+        "showInClients": "Ver em Clientes"
+      },
+      "refused": {
+        "refusedTitle": "Clientes não adicionados a {name}",
+        "refusedIntro": "{name} precisa de um nome único para cada cliente. Renomeie-os e serão adicionados automaticamente.",
+        "renameKeeps": "O link de assinatura, a cota e o tráfego usado continuam iguais. Só muda o nome do cliente exibido nas configurações.",
+        "allAdded": "Todos os clientes foram adicionados.",
+        "newName": "Novo nome para {name}",
+        "renameAndAdd": "Renomear e adicionar",
+        "renameAll": "Renomear todos",
+        "retry": "Tentar novamente",
+        "show": "Mostrar",
+        "notAddedTitle": "Não adicionado ao nó",
+        "savedByPanel": "O nome “{client}” já é usado em {name} por um cliente de outro painel. Renomeie-o e será adicionado automaticamente.",
+        "savedOnNode": "O nome “{client}” já é usado por um cliente do próprio {name}. Renomeie-o e será adicionado automaticamente.",
+        "savedAddress": "O endereço do túnel de “{client}” já está em uso em {name}. Altere-o e será adicionado automaticamente.",
+        "bulkResult": "{added} adicionados, {refused} não adicionados por causa do nome"
       }
     },
     "settings": {

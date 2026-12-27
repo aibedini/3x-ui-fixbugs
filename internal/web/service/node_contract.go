@@ -62,6 +62,9 @@ type NodeView struct {
 	UpdatedAt           int64                `json:"updatedAt" example:"1700003600"`
 
 	OnlineObservation *xray.NodeOnlineObservation `json:"onlineObservation,omitempty"`
+
+	PanelCut         bool `json:"panelCut" example:"false"`
+	AttachAllClients bool `json:"attachAllClients" example:"false"`
 }
 
 func toNodeView(n *model.Node) *NodeView {
@@ -118,6 +121,9 @@ func toNodeView(n *model.Node) *NodeView {
 		UpdatedAt:           n.UpdatedAt,
 
 		OnlineObservation: n.OnlineObservation,
+
+		PanelCut:         n.PanelCut,
+		AttachAllClients: n.AttachAllClients,
 	}
 }
 
@@ -149,6 +155,8 @@ type NodeMutationRequest struct {
 	InboundSyncMode     string   `json:"inboundSyncMode" form:"inboundSyncMode" validate:"omitempty,oneof=all selected"`
 	InboundTags         []string `json:"inboundTags" form:"inboundTags"`
 	OutboundTag         string   `json:"outboundTag" form:"outboundTag"`
+	// AttachAllClients nil keeps what is stored.
+	AttachAllClients *bool `json:"attachAllClients,omitempty" form:"attachAllClients"`
 }
 
 func (r *NodeMutationRequest) validateCredentials(create bool) error {
@@ -197,6 +205,7 @@ func (r *NodeMutationRequest) toNode() *model.Node {
 		InboundSyncMode:     r.InboundSyncMode,
 		InboundTags:         r.InboundTags,
 		OutboundTag:         r.OutboundTag,
+		AttachAllClients:    r.AttachAllClients != nil && *r.AttachAllClients,
 	}
 	if r.ApiToken != nil {
 		n.ApiToken = *r.ApiToken

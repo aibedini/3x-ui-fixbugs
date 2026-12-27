@@ -11,6 +11,14 @@ export const keys = {
     overview: () => ['nodes', 'overview'] as const,
     routing: () => ['nodes', 'routing'] as const,
   },
+  nodePanels: {
+    root: () => ['nodePanels'] as const,
+    list: () => ['nodePanels', 'list'] as const,
+    refusals: () => ['nodePanels', 'refusals'] as const,
+    conflicts: (id: number) => ['nodePanels', 'conflicts', id] as const,
+    clients: (id: number, page: number, search: string) =>
+      ['nodePanels', 'clients', id, page, search] as const,
+  },
   hosts: {
     root: () => ['hosts'] as const,
     list: () => ['hosts', 'list'] as const,

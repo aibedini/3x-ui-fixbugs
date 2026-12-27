@@ -30,6 +30,7 @@ type APIController struct {
 	userService           panel.UserService
 	settingService        service.SettingService
 	apiTokenService       panel.ApiTokenService
+	nodePanels            service.NodePanelService
 	Tgbot                 tgbot.Tgbot
 }
 
@@ -154,6 +155,9 @@ var nodeSyncScopeAllow = map[string]map[string]struct{}{
 	"/server/clientIps":            {http.MethodGet: {}, http.MethodPost: {}},
 	"/clients/clientIpsByGuid":     {http.MethodPost: {}},
 	"/hosts/list":                  {http.MethodGet: {}},
+	"/nodes/panel/declare":         {http.MethodPost: {}},
+	"/nodes/panel/refusals":        {http.MethodGet: {}},
+	"/nodes/panel/refusals/clear":  {http.MethodPost: {}},
 }
 
 var nodeAdminScopeAllow = map[string]map[string]struct{}{
@@ -244,6 +248,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	// Decode + verify the node config envelope (zstd + X-Config-Sha256) and
 	// advertise support, before CSRF/handlers read the body.
 	api.Use(middleware.ConfigEnvelopeMiddleware())
+	api.Use(a.panelGate)
 	api.Use(middleware.CSRFMiddleware(getRemoteIp))
 
 	api.GET("/openapi.json", ServeOpenAPISpec)

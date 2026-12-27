@@ -691,8 +691,15 @@ export interface ClientPageResponse {
   items: ClientSlim[];
   page: number;
   pageSize: number;
+  panels: ClientPanel[];
   summary: ClientsSummary;
   total: number;
+}
+
+export interface ClientPanel {
+  id: number;
+  name: string;
+  state: string;
 }
 
 export interface ClientRecord {
@@ -734,6 +741,15 @@ export interface ClientRecord {
   wireguardDevices: WireguardDevice[];
 }
 
+export interface ClientRefusal {
+  email: string;
+  nodeId: number;
+  nodeName: string;
+  reason: string;
+  seenAt: number;
+  suggestion: string;
+}
+
 export interface ClientRenewalPreview {
   canRenew: boolean;
   delayedStart: boolean;
@@ -769,6 +785,7 @@ export interface ClientSlim {
   inboundIds: number[];
   limitHwid: number;
   limitIp: number;
+  panels?: number[];
   reset: number;
   resetDay: number;
   resetMax: number;
@@ -1321,6 +1338,7 @@ export interface Node {
   activeCount: number;
   address: string;
   allowPrivateAddress: boolean;
+  attachAllClients: boolean;
   basePath: string;
   clientCount: number;
   configDirty: boolean;
@@ -1345,6 +1363,7 @@ export interface Node {
   onlineCount: number;
   onlineTotalCount: number;
   outboundTag: string;
+  panelCut: boolean;
   panelVersion: string;
   parentGuid?: string;
   pinnedCertSha256: string;
@@ -1412,6 +1431,7 @@ export interface NodeMutationRequest {
   address: string;
   allowPrivateAddress: boolean;
   apiToken?: string | null;
+  attachAllClients?: boolean | null;
   basePath: string;
   clearApiToken?: boolean;
   enable: boolean;
@@ -1439,6 +1459,40 @@ export interface NodeOverview {
   fleet: NodeFleetCounts;
   master: NodeMasterView;
   nodes: NodeView | null[];
+}
+
+export interface NodePanelClientPage {
+  items: NodePanelClientView[];
+  total: number;
+}
+
+export interface NodePanelClientView {
+  email: string;
+  enable: boolean;
+  inbounds: string[];
+  lastOnline: number;
+  online: boolean;
+  usage: number;
+}
+
+export interface NodePanelConflict {
+  email: string;
+  reason: string;
+  seenAt: number;
+}
+
+export interface NodePanelView {
+  address: string;
+  clientCount: number;
+  conflictCount: number;
+  createdAt: number;
+  exclusiveCount: number;
+  id: number;
+  lastSeenAt: number;
+  name: string;
+  onlineCount: number;
+  state: string;
+  usage: number;
 }
 
 export interface NodePendingDeleteItem {
@@ -1533,6 +1587,7 @@ export interface NodeView {
   activeCount: number;
   address: string;
   allowPrivateAddress: boolean;
+  attachAllClients: boolean;
   basePath: string;
   clientCount: number;
   configDirty: boolean;
@@ -1560,6 +1615,7 @@ export interface NodeView {
   onlineObservation?: NodeOnlineObservation | null;
   onlineTotalCount: number;
   outboundTag: string;
+  panelCut: boolean;
   panelVersion: string;
   parentGuid?: string;
   pinnedCertSha256: string;
