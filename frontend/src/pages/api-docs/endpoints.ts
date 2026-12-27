@@ -3018,6 +3018,83 @@ export const sections: readonly Section[] = [
   },
 
   {
+    id: 'hub',
+    title: 'Connected panels',
+    description:
+      'Panels that send their clients to this server. All endpoints under /panel/api/hub. A connected panel uses its own token and sees only its own clients.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/hub/links',
+        summary:
+          'List connected panels with their state, client count, online count, refused names and usage.',
+        responseSchema: 'HubLinkView',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/hub/links/add',
+        summary: 'Create a connected panel. The connection code is returned only once.',
+        body: '{\n  "name": "office",\n  "url": "https://hub.example.com:2053/"\n}',
+        responseSchema: 'HubLinkCode',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/hub/links/newCode/:id',
+        summary: 'Replace the token of a connected panel and return a new one-time code.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' }],
+        body: '{\n  "url": "https://hub.example.com:2053/"\n}',
+        responseSchema: 'HubLinkCode',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/hub/links/rename/:id',
+        summary: 'Rename a connected panel.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' }],
+        body: '{\n  "name": "office"\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/hub/links/disconnect/:id',
+        summary: 'Cut a panel off and remove the clients only it put here. Safe to repeat.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' }],
+        response: '{\n  "success": true,\n  "obj": {\n    "removed": 128\n  }\n}',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/hub/links/connect/:id',
+        summary: 'Let a disconnected panel back in. It sends its clients again.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' }],
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/hub/links/del/:id',
+        summary: 'Disconnect a panel, then delete it and its token.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' }],
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/hub/links/:id/conflicts',
+        summary: 'Names refused because this server already has them.',
+        params: [{ name: 'id', in: 'path', type: 'number', desc: 'Connected panel ID.' }],
+        responseSchema: 'HubLinkConflict',
+        responseSchemaArray: true,
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/hub/leave',
+        summary:
+          'Called by a connected panel with its link token: disconnect itself and remove its clients.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/hub/join',
+        summary:
+          'Called by a connected panel with its link token: reconnect after leaving. Refused after a disconnect made on this server.',
+      },
+    ],
+  },
+  {
     id: 'hosts',
     title: 'Hosts',
     description:

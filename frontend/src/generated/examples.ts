@@ -1236,6 +1236,27 @@ export const EXAMPLES: Record<string, unknown> = {
     "verifyPeerCertByName": "",
     "vlessRoute": ""
   },
+  "HubLinkCode": {
+    "code": "3xhub1.eyJ1cmwiOiJodHRwczovL2h1Yi5leGFtcGxlIiwidG9rZW4iOiJ0In0",
+    "id": 1,
+    "name": "office-panel"
+  },
+  "HubLinkConflict": {
+    "email": "alice",
+    "seenAt": 1767225600000
+  },
+  "HubLinkView": {
+    "clientCount": 128,
+    "conflictCount": 0,
+    "createdAt": 1767225600000,
+    "id": 1,
+    "lastSeenAt": 1767225600000,
+    "name": "office-panel",
+    "onlineCount": 12,
+    "state": "active",
+    "usage": 1073741824,
+    "waiting": false
+  },
   "HwidSlotStatus": {
     "active": true,
     "full": false,

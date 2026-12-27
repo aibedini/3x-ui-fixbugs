@@ -52,7 +52,8 @@ func isMovePeerScope(scope string) bool {
 }
 
 func checkInboundMovePeerAuth(c *gin.Context) {
-	if !c.GetBool("api_authed") || !isMovePeerScope(c.GetString("api_token_scope")) {
+	// A connected panel's token reaches only its own clients, never a move.
+	if _, hubLink := c.Get(hubLinkKey); hubLink || !c.GetBool("api_authed") || !isMovePeerScope(c.GetString("api_token_scope")) {
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}

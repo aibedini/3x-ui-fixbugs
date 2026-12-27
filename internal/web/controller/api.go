@@ -30,6 +30,7 @@ type APIController struct {
 	userService           panel.UserService
 	settingService        service.SettingService
 	apiTokenService       panel.ApiTokenService
+	hubService            service.HubService
 	Tgbot                 tgbot.Tgbot
 }
 
@@ -63,10 +64,10 @@ func (a *APIController) checkAPIAuth(c *gin.Context) {
 		c.Set("api_authed", true)
 		c.Set("api_token_scope", scope)
 	}
-	matchedScope := ""
+	matchedScope, matchedTokenID := "", 0
 	if after, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer "); ok {
 		if row, matched := a.apiTokenService.MatchToken(after); matched {
-			matchedScope = row.Scope
+			matchedScope, matchedTokenID = row.Scope, row.Id
 			if isMovePeerScope(row.Scope) && strings.Contains(c.FullPath(), runtime.InboundMovePeerPath+"/") {
 				c.Set(inboundMoveCredentialKey, moveBearerFingerprint(after))
 			}
@@ -84,6 +85,9 @@ func (a *APIController) checkAPIAuth(c *gin.Context) {
 		return
 	}
 	if matchedScope != "" {
+		if !a.setHubLink(c, matchedTokenID) {
+			return
+		}
 		setAuthenticated(matchedScope)
 		c.Next()
 		return
@@ -154,6 +158,8 @@ var nodeSyncScopeAllow = map[string]map[string]struct{}{
 	"/server/clientIps":            {http.MethodGet: {}, http.MethodPost: {}},
 	"/clients/clientIpsByGuid":     {http.MethodPost: {}},
 	"/hosts/list":                  {http.MethodGet: {}},
+	"/hub/leave":                   {http.MethodPost: {}},
+	"/hub/join":                    {http.MethodPost: {}},
 }
 
 var nodeAdminScopeAllow = map[string]map[string]struct{}{
@@ -244,6 +250,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	// Decode + verify the node config envelope (zstd + X-Config-Sha256) and
 	// advertise support, before CSRF/handlers read the body.
 	api.Use(middleware.ConfigEnvelopeMiddleware())
+	api.Use(a.hubLinkGate)
 	api.Use(middleware.CSRFMiddleware(getRemoteIp))
 
 	api.GET("/openapi.json", ServeOpenAPISpec)
@@ -280,6 +287,9 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 
 	// REALITY watch — spare targets and automatic replacement per REALITY inbound
 	NewRealityWatchController(api.Group("/realityWatch"))
+
+	// Panels connected to this one
+	NewHubController(api.Group("/hub"))
 
 	// Extra routes
 	api.POST("/backuptotgbot", a.BackuptoTgbot)

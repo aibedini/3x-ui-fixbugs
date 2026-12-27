@@ -15,6 +15,7 @@
     "hosts",
     "reality-watch",
     "nodes",
+    "connected-panels",
     "backup",
     "mcp",
     "websocket"

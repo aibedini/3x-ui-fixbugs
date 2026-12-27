@@ -46,6 +46,7 @@ func run(root, outDir string) error {
 				"SubBalancerObservatory",
 				"ClientTrafficWindow",
 				"ClientChangeLog",
+				"HubLinkConflict",
 			),
 			AliasAllow: setOf("Protocol"),
 			Overrides: map[string][]walkOverride{
@@ -131,6 +132,8 @@ func run(root, outDir string) error {
 			Path: resolveRel(root, "internal/web/service"),
 			StructAllow: setOf(
 				"InboundOption",
+				"HubLinkView",
+				"HubLinkCode",
 				"InboundTagChangeCheck",
 				"InboundMovePreview",
 				"InboundMoveStatus",

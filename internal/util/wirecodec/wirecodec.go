@@ -71,6 +71,17 @@ const (
 	// NodeCaps is the full CapsHeader value this build advertises.
 	NodeCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapTrafficSnapshot + "," + CapTrafficSnapshotStructureParts + "," + CapClientDeleteOutcome + "," + CapBoundClientDelete + "," + CapConditionalReplicaRetire + "," + CapScopedInboundRemark + "," + CapDepletionCutoff + "," + CapMasterRouting + "," + CapProtobuf
 
+	// CapHubLink marks a hub answering a connected panel's link token.
+	CapHubLink = "hub-link-v1"
+	// HubLinkCaps replaces NodeCaps for a link: it keeps the panel on the plain list paths.
+	HubLinkCaps = CapZstd + "," + CapAmneziaWGKernel + "," + CapPreserveClientTraffic + "," + CapWireguardDevices + "," + CapScopedInboundRemark + "," + CapDepletionCutoff + "," + CapProtobuf + "," + CapHubLink
+	// HubEpochHeader carries the link's epoch; it rises each time the link is reconnected.
+	HubEpochHeader = "X-3x-Hub-Epoch"
+	// HubDisconnectedCode rejects a link the hub or the panel has disconnected.
+	HubDisconnectedCode = "HUB_DISCONNECTED"
+	// HubCodeInUseCode rejects a second panel using an already bound code.
+	HubCodeInUseCode = "HUB_CODE_IN_USE"
+
 	// MaxDeleteFenceEmails bounds a scoped reconcile proof on both peers.
 	MaxDeleteFenceEmails = 64
 

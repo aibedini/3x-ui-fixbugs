@@ -4449,6 +4449,109 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "HubLinkCode": {
+    "description": "HubLinkCode carries the connection code, which is shown only once.",
+    "properties": {
+      "code": {
+        "example": "3xhub1.eyJ1cmwiOiJodHRwczovL2h1Yi5leGFtcGxlIiwidG9rZW4iOiJ0In0",
+        "type": "string"
+      },
+      "id": {
+        "example": 1,
+        "type": "integer"
+      },
+      "name": {
+        "example": "office-panel",
+        "type": "string"
+      }
+    },
+    "required": [
+      "code",
+      "id",
+      "name"
+    ],
+    "type": "object"
+  },
+  "HubLinkConflict": {
+    "description": "HubLinkConflict is a client the hub refused because its name belongs to someone else.",
+    "properties": {
+      "email": {
+        "example": "alice",
+        "type": "string"
+      },
+      "seenAt": {
+        "example": 1767225600000,
+        "format": "int64",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "email",
+      "seenAt"
+    ],
+    "type": "object"
+  },
+  "HubLinkView": {
+    "description": "HubLinkView is one connected panel as the hub admin sees it.",
+    "properties": {
+      "clientCount": {
+        "example": 128,
+        "type": "integer"
+      },
+      "conflictCount": {
+        "example": 0,
+        "type": "integer"
+      },
+      "createdAt": {
+        "example": 1767225600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "id": {
+        "example": 1,
+        "type": "integer"
+      },
+      "lastSeenAt": {
+        "example": 1767225600000,
+        "format": "int64",
+        "type": "integer"
+      },
+      "name": {
+        "example": "office-panel",
+        "type": "string"
+      },
+      "onlineCount": {
+        "example": 12,
+        "type": "integer"
+      },
+      "state": {
+        "example": "active",
+        "type": "string"
+      },
+      "usage": {
+        "example": 1073741824,
+        "format": "int64",
+        "type": "integer"
+      },
+      "waiting": {
+        "example": false,
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "clientCount",
+      "conflictCount",
+      "createdAt",
+      "id",
+      "lastSeenAt",
+      "name",
+      "onlineCount",
+      "state",
+      "usage",
+      "waiting"
+    ],
+    "type": "object"
+  },
   "HwidSlotStatus": {
     "description": "HwidSlotStatus is the aggregate device-slot view exposed to subscribers:\ncounters only, no hwid value or hash, no email, no device metadata.",
     "properties": {

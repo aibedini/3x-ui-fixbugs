@@ -36,6 +36,9 @@ export type ReplicaRetireConflict = z.infer<typeof ReplicaRetireConflictSchema>;
 export const RowSchema = z.lazy(() => InboundSummaryRowSchema);
 export type Row = z.infer<typeof RowSchema>;
 
+export const hubHandlerSchema = z.unknown();
+export type hubHandler = z.infer<typeof hubHandlerSchema>;
+
 export const subscriptionFormatSchema = z.string();
 export type subscriptionFormat = z.infer<typeof subscriptionFormatSchema>;
 
@@ -1120,6 +1123,33 @@ export const HostGroupSchema = z.object({
   vlessRoute: z.string(),
 });
 export type HostGroup = z.infer<typeof HostGroupSchema>;
+
+export const HubLinkCodeSchema = z.object({
+  code: z.string(),
+  id: z.number().int(),
+  name: z.string(),
+});
+export type HubLinkCode = z.infer<typeof HubLinkCodeSchema>;
+
+export const HubLinkConflictSchema = z.object({
+  email: z.string(),
+  seenAt: z.number().int(),
+});
+export type HubLinkConflict = z.infer<typeof HubLinkConflictSchema>;
+
+export const HubLinkViewSchema = z.object({
+  clientCount: z.number().int(),
+  conflictCount: z.number().int(),
+  createdAt: z.number().int(),
+  id: z.number().int(),
+  lastSeenAt: z.number().int(),
+  name: z.string(),
+  onlineCount: z.number().int(),
+  state: z.string(),
+  usage: z.number().int(),
+  waiting: z.boolean(),
+});
+export type HubLinkView = z.infer<typeof HubLinkViewSchema>;
 
 export const HwidSlotStatusSchema = z.object({
   active: z.boolean(),

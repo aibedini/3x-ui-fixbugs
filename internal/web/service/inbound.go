@@ -54,6 +54,8 @@ type InboundService struct {
 	WriteOrigin ClientWriteOrigin
 	// ArmRestart, when set by an HTTP handler, arms pending Xray restart before a pending receipt releases waiters.
 	ArmRestart func()
+	// hub, when set, turns an update into one link's change to the inbound's clients.
+	hub *hubEdit
 }
 
 func (s *InboundService) clientSyncService() *ClientService {
@@ -2578,7 +2580,9 @@ func (s *InboundService) UpdateInbound(inbound *model.Inbound) (*model.Inbound, 
 func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *model.Inbound) (*model.Inbound, bool, error) {
 	defer InvalidateSubData()
 	var pushSum [32]byte
-	if s.FromNodeSync {
+	// A hub edit re-reads the row and merges, so it can never replay a receipt.
+	receipts := s.FromNodeSync && s.hub == nil
+	if receipts {
 		raw, _ := json.Marshal([4]any{strings.TrimSpace(s.MasterGuid), inbound, inbound.RosterScoped, inbound.RemovedClients})
 		pushSum = sha256.Sum256(raw)
 	}
@@ -2726,7 +2730,7 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 		return nil
 	}
 	likelyReceiptReplay := false
-	if raw, ok := nodePushReceipt.Load(oldInbound.Id); s.FromNodeSync && ok {
+	if raw, ok := nodePushReceipt.Load(oldInbound.Id); receipts && ok {
 		if rec, ok := raw.(*inboundPushReceipt); ok && rec.pushSum == pushSum && rec.committedState != ([32]byte{}) {
 			likelyReceiptReplay = true
 		}
@@ -2743,6 +2747,7 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 	var committedState [32]byte
 	var postCommitApply func()
 	var publishedReceipt, matchedReceipt *inboundPushReceipt
+	var hubDeleted []string
 
 	txErr := runSerializedTxAdmitted(ctx, s.FromNodeSync, func(tx *gorm.DB) error {
 		// Re-read inside the writer: a traffic tick since the read above moved the
@@ -2762,7 +2767,16 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 		}
 		running := *stored
 		oldInbound = stored
-		if raw, ok := nodePushReceipt.Load(stored.Id); s.FromNodeSync && ok {
+		var hubRetained map[string]struct{}
+		if s.hub != nil {
+			merged, untouched, err := s.hub.apply(tx, stored)
+			if err != nil {
+				return err
+			}
+			*inbound = *stored
+			inbound.Settings, hubRetained, incomingDecoded = merged, untouched, false
+		}
+		if raw, ok := nodePushReceipt.Load(stored.Id); receipts && ok {
 			if rec, ok := raw.(*inboundPushReceipt); ok && rec.pushSum == pushSum && rec.committedState != ([32]byte{}) && rec.committedState == inboundPushStateSum(tx, stored.Id) {
 				matchedReceipt = rec
 				return nil
@@ -2798,7 +2812,7 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 			}
 			newClients = incomingClients
 		}
-		var retained map[string]struct{}
+		retained := hubRetained
 		if s.FromNodeSync && inbound.RosterScoped && inbound.Protocol == stored.Protocol {
 			if newClients, retained, err = s.keepUnremovedClients(tx, inbound, stored, fields, storedClients, newClients); err != nil {
 				return err
@@ -3095,6 +3109,13 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 		if err := clientSync.SyncInbound(tx, oldInbound.Id, newClients); err != nil {
 			return err
 		}
+		if s.hub != nil {
+			deleted, err := s.hub.record(tx, oldInbound.Id)
+			if err != nil {
+				return err
+			}
+			hubDeleted = deleted
+		}
 		if oldInbound.NodeID != nil {
 			if err := (&NodeService{}).MarkNodeDirtyTx(tx, *oldInbound.NodeID); err != nil {
 				return err
@@ -3112,7 +3133,7 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 			storedClientsSnapshot = storedClients
 			newClientsSnapshot = newClients
 		}
-		if s.FromNodeSync && !mtprotoRoutesThroughXray(oldInbound) {
+		if receipts && !mtprotoRoutesThroughXray(oldInbound) {
 			committedState = inboundPushStateSum(tx, oldInbound.Id)
 		}
 		return nil
@@ -3161,6 +3182,7 @@ func (s *InboundService) UpdateInboundContext(ctx context.Context, inbound *mode
 			close(publishedReceipt.done)
 		}()
 	}
+	tombstoneClientEmails(hubDeleted)
 	InvalidateInboundSettingsCache(oldInbound.Id)
 	var revokesAccess bool
 	if inbound.NodeID == nil {

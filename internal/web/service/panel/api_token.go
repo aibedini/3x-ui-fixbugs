@@ -66,10 +66,13 @@ func NormalizeScope(scope string) (string, error) {
 	}
 }
 
+// notHubLink excludes the tokens of connected panels, managed only through their link.
+const notHubLink = "id NOT IN (SELECT token_id FROM hub_links)"
+
 func (s *ApiTokenService) List() ([]*ApiTokenView, error) {
 	db := database.GetDB()
 	var rows []*model.ApiToken
-	if err := db.Model(model.ApiToken{}).Order("id asc").Find(&rows).Error; err != nil {
+	if err := db.Model(model.ApiToken{}).Where(notHubLink).Order("id asc").Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := make([]*ApiTokenView, 0, len(rows))
@@ -179,7 +182,7 @@ func (s *ApiTokenService) Delete(id int) error {
 		return common.NewError("invalid token id")
 	}
 	db := database.GetDB()
-	return db.Where("id = ?", id).Delete(model.ApiToken{}).Error
+	return db.Where("id = ?", id).Where(notHubLink).Delete(model.ApiToken{}).Error
 }
 
 func (s *ApiTokenService) DeleteExpectedScope(id int, expectedScope string) error {
@@ -190,7 +193,7 @@ func (s *ApiTokenService) DeleteExpectedScope(id int, expectedScope string) erro
 	if err != nil {
 		return err
 	}
-	res := database.GetDB().Where("id = ? AND scope = ?", id, scope).Delete(model.ApiToken{})
+	res := database.GetDB().Where("id = ? AND scope = ?", id, scope).Where(notHubLink).Delete(model.ApiToken{})
 	if res.Error != nil {
 		return res.Error
 	}
@@ -205,7 +208,7 @@ func (s *ApiTokenService) SetEnabled(id int, enabled bool) error {
 		return common.NewError("invalid token id")
 	}
 	db := database.GetDB()
-	res := db.Model(model.ApiToken{}).Where("id = ?", id).Update("enabled", enabled)
+	res := db.Model(model.ApiToken{}).Where("id = ?", id).Where(notHubLink).Update("enabled", enabled)
 	if res.Error != nil {
 		return res.Error
 	}
@@ -223,7 +226,7 @@ func (s *ApiTokenService) SetEnabledExpectedScope(id int, expectedScope string, 
 	if err != nil {
 		return err
 	}
-	res := database.GetDB().Model(model.ApiToken{}).Where("id = ? AND scope = ?", id, scope).Update("enabled", enabled)
+	res := database.GetDB().Model(model.ApiToken{}).Where("id = ? AND scope = ?", id, scope).Where(notHubLink).Update("enabled", enabled)
 	if res.Error != nil {
 		return res.Error
 	}

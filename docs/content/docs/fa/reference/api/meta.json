@@ -13,6 +13,7 @@
     "subscription-server",
     "hosts",
     "nodes",
+    "connected-panels",
     "backup",
     "websocket"
   ]

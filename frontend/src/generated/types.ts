@@ -11,6 +11,7 @@ export type ProcessState = string;
 export type Protocol = string;
 export type ReplicaRetireConflict = string;
 export type Row = InboundSummaryRow;
+export type hubHandler = unknown;
 export type subscriptionFormat = string;
 
 export interface AllSetting {
@@ -1034,6 +1035,30 @@ export interface HostGroup {
   tags: string[];
   verifyPeerCertByName: string;
   vlessRoute: string;
+}
+
+export interface HubLinkCode {
+  code: string;
+  id: number;
+  name: string;
+}
+
+export interface HubLinkConflict {
+  email: string;
+  seenAt: number;
+}
+
+export interface HubLinkView {
+  clientCount: number;
+  conflictCount: number;
+  createdAt: number;
+  id: number;
+  lastSeenAt: number;
+  name: string;
+  onlineCount: number;
+  state: string;
+  usage: number;
+  waiting: boolean;
 }
 
 export interface HwidSlotStatus {
