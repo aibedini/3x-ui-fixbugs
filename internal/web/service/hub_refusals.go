@@ -274,7 +274,8 @@ func (s *NodeService) HubRefusals() ([]HubRefusal, error) {
 	if err := db.Table("node_hub_refusals AS refusal").
 		Select("refusal.node_id, node.name AS node_name, node.hub_link_name, client.email, refusal.reason, refusal.seen_at").
 		Joins("JOIN nodes AS node ON node.id = refusal.node_id").
-		Joins("JOIN clients AS client ON client.id = refusal.client_id").
+		// A client renamed since the refusal is waiting to be sent again, not refused.
+		Joins("JOIN clients AS client ON client.id = refusal.client_id AND client.email = refusal.email").
 		Order("refusal.node_id, client.email").Scan(&rows).Error; err != nil {
 		return nil, err
 	}

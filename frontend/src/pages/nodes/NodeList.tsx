@@ -29,6 +29,7 @@ import {
   EyeInvisibleOutlined,
   EyeOutlined,
   InfoCircleOutlined,
+  LinkOutlined,
   LineChartOutlined,
   MinusSquareOutlined,
   SearchOutlined,
@@ -74,12 +75,18 @@ interface NodeListProps {
   onUpdateSelected: () => void;
   onRestart: (node: NodeRecord, target: 'xray' | 'panel') => void;
   restartingIds?: ReadonlySet<number>;
+  onConnectHub?: () => void;
+  // Per hub node, how many of this panel's clients it did not accept.
+  hubRefusedCounts?: ReadonlyMap<number, number>;
+  onShowRefused?: (node: NodeRecord) => void;
 }
 
 const noRestarts: ReadonlySet<number> = new Set();
 
 function isUpdateEligible(n: NodeRecord): boolean {
-  return !!n.enable && n.status === 'online' && supportsExplicitUpdateChannel(n.panelVersion);
+  return (
+    !n.hub && !!n.enable && n.status === 'online' && supportsExplicitUpdateChannel(n.panelVersion)
+  );
 }
 
 // A node also serves clients on inbounds this panel does not sync; when it reports
@@ -269,7 +276,7 @@ interface NodeRow {
   telemetry?: NodeTelemetry;
 }
 
-type StatusFields = Pick<NodeRecord, 'status' | 'xrayState' | 'xrayError' | 'enable'>;
+type StatusFields = Pick<NodeRecord, 'status' | 'xrayState' | 'xrayError' | 'enable' | 'hubCut'>;
 
 function effectiveStatus(node: StatusFields) {
   return node.enable === false && node.status !== 'offline' ? 'disabled' : node.status;
@@ -278,6 +285,14 @@ function effectiveStatus(node: StatusFields) {
 function StatusText({ node }: { node: StatusFields }) {
   const { t } = useTranslation();
   const status = effectiveStatus(node);
+  if (node.hubCut) {
+    return (
+      <>
+        <Badge status="warning" />
+        {t('pages.nodes.hub.cutByHub')}
+      </>
+    );
+  }
   return (
     <>
       <StatusDot status={status} xrayState={node.xrayState} xrayError={node.xrayError} />
@@ -306,6 +321,7 @@ function HealthStatus({
     | 'lastHeartbeat'
     | 'latencyMs'
     | 'configDirty'
+    | 'hubCut'
   >;
   relativeTime: (ts?: number) => string;
 }) {
@@ -658,6 +674,9 @@ export default function NodeList({
   onUpdateSelected,
   onRestart,
   restartingIds = noRestarts,
+  onConnectHub,
+  hubRefusedCounts,
+  onShowRefused,
 }: NodeListProps) {
   const { t, i18n } = useTranslation();
   const { formatUptime, relativeTime } = useNodeTimes();
@@ -794,7 +813,7 @@ export default function NodeList({
                             ? t('pages.nodes.restartXray')
                             : t('pages.nodes.restartPanel'),
                         icon: <ReloadOutlined aria-hidden />,
-                        disabled: !managed.enable || restartingIds.has(managed.id),
+                        disabled: !managed.enable || !!managed.hub || restartingIds.has(managed.id),
                         onClick: () => onRestart(managed, target),
                       })),
                       { type: 'divider' as const },
@@ -866,6 +885,21 @@ export default function NodeList({
           <div className="node-name">
             <span title={row.node.name}>{rowName(row)}</span>
             <small title={row.node.remark}>{row.node.remark}</small>
+            {row.node.hub && <Tag>{t('pages.nodes.hub.tag')}</Tag>}
+            {!!hubRefusedCounts?.get(row.node.id) && (
+              <Button
+                size="small"
+                icon={
+                  <ExclamationCircleOutlined
+                    aria-hidden
+                    style={{ color: 'var(--ant-color-warning)' }}
+                  />
+                }
+                onClick={() => onShowRefused?.(row.node)}
+              >
+                {t('pages.nodes.hub.notAdded', { count: hubRefusedCounts.get(row.node.id) })}
+              </Button>
+            )}
             {row.node.routingError && (
               <Tooltip title={routingRefusalText(row.node.routingError, t)}>
                 <Tag color="red">{t('pages.nodes.routing.refused')}</Tag>
@@ -1048,6 +1082,8 @@ export default function NodeList({
     selectedIds,
     showAddress,
     t,
+    hubRefusedCounts,
+    onShowRefused,
   ]);
 
   const historyNode = nodes.find((node) => node.id === historyId && !node.transitive);
@@ -1065,6 +1101,11 @@ export default function NodeList({
       <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={onAdd}>
         {t('pages.nodes.addNode')}
       </Button>
+      {onConnectHub && (
+        <Button icon={<LinkOutlined aria-hidden />} onClick={onConnectHub}>
+          {t('pages.nodes.hub.connectHub')}
+        </Button>
+      )}
       <Button icon={<SafetyCertificateOutlined aria-hidden />} onClick={onMtls}>
         {t('pages.nodes.mtls.title')}
       </Button>

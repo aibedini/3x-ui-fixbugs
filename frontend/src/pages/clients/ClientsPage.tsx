@@ -90,6 +90,9 @@ const BulkDetachInboundsModal = lazy(() => import('./BulkDetachInboundsModal'));
 const TextModal = lazy(() => import('@/components/feedback/TextModal'));
 const PromptModal = lazy(() => import('@/components/feedback/PromptModal'));
 import { ClientInboundChips, ClientRowActions, ClientStatusSpeedCell } from './RowCells';
+import { useHubRefusals } from '@/api/queries/useHub';
+import { useHubRefusalWarning } from '@/pages/nodes/hub/useHubRefusalWarning';
+import RefusedMarker from '@/pages/nodes/hub/RefusedMarker';
 import type { ClientSpeedStore } from './RowCells';
 import { isRowInfoClick } from './rowClick';
 import ClientColumnPicker from './ClientColumnPicker';
@@ -431,6 +434,12 @@ export default function ClientsPage() {
   const [subLinksOpen, setSubLinksOpen] = useState(false);
   const [bulkGroupOpen, setBulkGroupOpen] = useState(false);
   const [bulkAttachOpen, setBulkAttachOpen] = useState(false);
+  const hubRefusals = useHubRefusals();
+  const { check: checkHubRefusals, holder: hubRefusalHolder } = useHubRefusalWarning();
+  const refusedByEmail = useMemo(
+    () => new Map(hubRefusals.map((row) => [row.email, row])),
+    [hubRefusals],
+  );
   const [bulkDetachOpen, setBulkDetachOpen] = useState(false);
 
   const [textOpen, setTextOpen] = useState(false);
@@ -1140,6 +1149,7 @@ export default function ClientsPage() {
           const r = await setExternalLinks(meta.email, meta.externalLinks);
           if (!r?.success) return r;
         }
+        void checkHubRefusals([meta.email]);
         return createMsg;
       }
       const updateMsg = await update(meta.email, payload);
@@ -1158,9 +1168,10 @@ export default function ClientsPage() {
       // Always replace the client's external links (an empty set clears them).
       const r = await setExternalLinks(emailKey, meta.externalLinks);
       if (!r?.success) return r;
+      void checkHubRefusals([emailKey]);
       return updateMsg;
     },
-    [create, update, attach, detach, setExternalLinks],
+    [create, update, attach, detach, setExternalLinks, checkHubRefusals],
   );
 
   const pageClass = useMemo(() => {
@@ -1294,6 +1305,7 @@ export default function ClientsPage() {
               <span className="email" title={record.email}>
                 {record.email}
               </span>
+              <RefusedMarker refusal={refusedByEmail.get(record.email)} />
               {/* A row click is mouse-only; with the actions hidden this is the keyboard path. */}
               {actionsHidden && (
                 <Button
@@ -1478,6 +1490,7 @@ export default function ClientsPage() {
     actionsHidden,
     widthFor,
     headerCellFor,
+    refusedByEmail,
   ]);
 
   const columnOptions = useMemo(() => clientColumnOptions(baseColumns), [baseColumns]);
@@ -1577,6 +1590,7 @@ export default function ClientsPage() {
     <ConfigProvider theme={antdThemeConfig}>
       {messageContextHolder}
       {modalContextHolder}
+      {hubRefusalHolder}
       <Layout className={pageClass}>
         <AppSidebar />
 
@@ -2080,6 +2094,7 @@ export default function ClientsPage() {
                                       <Badge status={bucketBadgeStatus(bucket)} />
                                     )}
                                     <span className="tag-name">{row.email}</span>
+                                    <RefusedMarker refusal={refusedByEmail.get(row.email)} />
                                     {bucket === 'depleted' && (
                                       <Tag color="red" className="status-tag">
                                         {t('depleted')}
@@ -2312,8 +2327,10 @@ export default function ClientsPage() {
             inbounds={inbounds}
             onOpenChange={setBulkAttachOpen}
             onSubmit={async (inboundIds) => {
-              const msg = await bulkAttach([...selectedRowKeys], inboundIds);
+              const emails = [...selectedRowKeys];
+              const msg = await bulkAttach(emails, inboundIds);
               if (msg?.success) {
+                void checkHubRefusals(emails);
                 setSelectedRowKeys([]);
                 return msg.obj ?? { attached: [], skipped: [], errors: [] };
               }

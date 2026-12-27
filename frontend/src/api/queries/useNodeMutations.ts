@@ -47,7 +47,13 @@ export function useNodeMutations() {
   });
 
   const removeMut = useMutation({
-    mutationFn: (id: number) => HttpUtil.post(`/panel/api/nodes/del/${id}`),
+    // force drops a hub node whose hub cannot be reached to be told.
+    mutationFn: ({ id, force }: { id: number; force?: boolean }) =>
+      HttpUtil.post(
+        `/panel/api/nodes/del/${id}${force ? '?force=true' : ''}`,
+        undefined,
+        force ? undefined : { silent: true },
+      ),
     onSuccess: (msg) => {
       if (msg?.success) invalidate();
     },
@@ -104,7 +110,7 @@ export function useNodeMutations() {
   return {
     create: (payload: Partial<NodeRecord>) => createMut.mutateAsync(payload),
     update: (id: number, payload: Partial<NodeRecord>) => updateMut.mutateAsync({ id, payload }),
-    remove: (id: number) => removeMut.mutateAsync(id),
+    remove: (id: number, force?: boolean) => removeMut.mutateAsync({ id, force }),
     setEnable: (id: number, enable: boolean) => setEnableMut.mutateAsync({ id, enable }),
     probe: (id: number) => probeMut.mutateAsync(id),
     restart: (id: number, target: 'xray' | 'panel') => restartMut.mutateAsync({ id, target }),

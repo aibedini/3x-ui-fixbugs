@@ -292,7 +292,10 @@ export default function InboundFormModal({
     addAllFallbacks,
   } = useInboundFallbacks(dbInbound, dbInbounds);
 
-  const selectableNodes = (availableNodes || []).filter((n) => n.enable);
+  // A hub owns its inbounds, so none can be created on it from here.
+  const selectableNodes = (availableNodes || []).filter(
+    (n) => n.enable && (mode === 'edit' || !n.hub),
+  );
   const protocol = (useWatch({ control, name: 'protocol' }) ?? '') as string;
   const isNodeEligible = !!NODE_ELIGIBLE_PROTOCOLS[protocol];
   /*
@@ -719,6 +722,16 @@ export default function InboundFormModal({
           <Switch id="inbound-enable" />
         </FormField>
       )}
+
+      {mode === 'edit' &&
+        (availableNodes ?? []).some((n) => n.id === dbInbound?.nodeId && n.hub) && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title={t('pages.nodes.hub.managedByHub')}
+          />
+        )}
 
       <FormField name="remark" label={t('pages.inbounds.remark')}>
         <Input />

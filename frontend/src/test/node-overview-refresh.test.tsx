@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 import { keys } from '@/api/queryKeys';
+import { MemoryRouter } from 'react-router';
 import NodesPage from '@/pages/nodes/NodesPage';
 import { HttpUtil, Msg } from '@/utils';
 import { makeTestQueryClient, renderWithProviders } from './test-utils';
@@ -30,7 +31,12 @@ it('keeps node actions and the current filter after an overview refresh fails', 
   });
   const queryClient = makeTestQueryClient();
   try {
-    renderWithProviders(<NodesPage />, { queryClient });
+    renderWithProviders(
+      <MemoryRouter>
+        <NodesPage />
+      </MemoryRouter>,
+      { queryClient },
+    );
     const search = await screen.findByRole('searchbox');
     fireEvent.change(search, { target: { value: 'edge' } });
     const row = screen.getByRole('row', { name: /edge-one/ });
@@ -69,7 +75,12 @@ it('summarises the fleet in a card: disabled nodes count as neither online nor o
     });
   });
   try {
-    renderWithProviders(<NodesPage />, { queryClient: makeTestQueryClient() });
+    renderWithProviders(
+      <MemoryRouter>
+        <NodesPage />
+      </MemoryRouter>,
+      { queryClient: makeTestQueryClient() },
+    );
     await screen.findByRole('row', { name: /edge-a/ });
     const card = within(document.querySelector('.summary-card') as HTMLElement);
     const tile = (title: string) =>

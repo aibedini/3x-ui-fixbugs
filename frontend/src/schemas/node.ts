@@ -65,6 +65,10 @@ export const NodeRecordSchema = z
     guid: z.string().optional(),
     parentGuid: z.string().optional(),
     transitive: z.boolean().optional(),
+    // A hub node serves only this panel's clients; hubCut means it disconnected this panel.
+    hub: z.boolean().optional(),
+    hubCut: z.boolean().optional(),
+    attachAllClients: z.boolean().optional(),
   })
   .loose();
 
@@ -113,6 +117,8 @@ export const NodeFormSchema = z
       .nullish()
       .transform((tags) => tags ?? []),
     outboundTag: z.string().optional(),
+    attachAllClients: z.boolean().optional().default(false),
+    hubCode: z.string().optional().default(''),
   })
   .superRefine((val, ctx) => {
     if (val.tlsVerifyMode !== 'mtls' && val.apiToken.length === 0 && !val.hasStoredToken) {

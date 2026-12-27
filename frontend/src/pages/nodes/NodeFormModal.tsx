@@ -56,6 +56,8 @@ function initialFormValues(node: NodeRecord | null): NodeFormValues {
     inboundSyncMode: 'all',
     inboundTags: [],
     outboundTag: '',
+    attachAllClients: false,
+    hubCode: '',
   };
   if (!node) return defaults;
   return {
@@ -199,6 +201,12 @@ function NodeFormSession({
       outboundTag: values.outboundTag || '',
     };
     if (token) payload.apiToken = token;
+    if (node?.hub) {
+      Object.assign(payload, {
+        attachAllClients: values.attachAllClients,
+        hubCode: values.hubCode.trim(),
+      });
+    }
     return payload;
   }
 
@@ -261,16 +269,19 @@ function NodeFormSession({
     setSubmitting(true);
     try {
       const payload = buildPayload(result.data);
-      const test = await testConnection(payload);
-      if (!active.current) return;
-      const probe = test?.success ? test.obj : null;
-      if (!probe || probe.status !== 'online') {
-        setTestResult(
-          probe ?? { status: 'offline', error: test?.msg || t('pages.nodes.connectionFailed') },
-        );
-        return;
+      // A new code replaces the address and token, so the old ones prove nothing.
+      if (!result.data.hubCode.trim()) {
+        const test = await testConnection(payload);
+        if (!active.current) return;
+        const probe = test?.success ? test.obj : null;
+        if (!probe || probe.status !== 'online') {
+          setTestResult(
+            probe ?? { status: 'offline', error: test?.msg || t('pages.nodes.connectionFailed') },
+          );
+          return;
+        }
+        setTestResult(probe);
       }
-      setTestResult(probe);
       const msg = await save(payload);
       if (msg?.success && active.current) {
         onOpenChange(false);
@@ -300,6 +311,25 @@ function NodeFormSession({
       >
         <FormProvider {...methods}>
           <Form layout="vertical">
+            {node?.hub && (
+              <>
+                <FormField
+                  label={t('pages.nodes.hub.attachAll')}
+                  name="attachAllClients"
+                  valueProp="checked"
+                  extra={t('pages.nodes.hub.attachAllHint')}
+                >
+                  <Switch />
+                </FormField>
+                <FormField
+                  label={t('pages.nodes.hub.replaceCode')}
+                  name="hubCode"
+                  extra={t('pages.nodes.hub.replaceCodeHint')}
+                >
+                  <Input.TextArea dir="ltr" autoSize />
+                </FormField>
+              </>
+            )}
             <Row gutter={16}>
               <Col xs={24} md={12}>
                 <FormField

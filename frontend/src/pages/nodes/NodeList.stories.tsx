@@ -26,7 +26,7 @@ function chooseStatusFilter(doc: Document, label: string) {
   fireEvent.click(option);
 }
 
-function Fixture({ rtl, heldBack }: { rtl?: boolean; heldBack?: boolean }) {
+function Fixture({ rtl, heldBack, hub }: { rtl?: boolean; heldBack?: boolean; hub?: boolean }) {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [now] = useState(Date.now);
   const nodes: NodeRecord[] = [
@@ -94,6 +94,19 @@ function Fixture({ rtl, heldBack }: { rtl?: boolean; heldBack?: boolean }) {
       enable: true,
       lastError: 'Remote panel did not respond',
     },
+    ...(hub
+      ? [
+          {
+            id: 5,
+            name: 'Main hub',
+            status: 'online',
+            enable: true,
+            hub: true,
+            hubCut: true,
+            clientCount: 12,
+          },
+        ]
+      : []),
     {
       id: 4,
       name: 'Standby',
@@ -121,6 +134,8 @@ function Fixture({ rtl, heldBack }: { rtl?: boolean; heldBack?: boolean }) {
           onUpdateNode={noop}
           onUpdateSelected={noop}
           onRestart={noop}
+          onConnectHub={noop}
+          hubRefusedCounts={new Map([[5, 3]])}
         />
       </div>
     </ConfigProvider>
@@ -226,6 +241,15 @@ export const RTL: Story = {
     await expect(pausedTooltip).toHaveTextContent('Configuration is waiting to sync.');
     await expect(pausedTooltip).not.toHaveTextContent('Config sync pending');
     await expect(statusButton).toHaveAccessibleDescription(/Config sync paused/);
+  },
+};
+
+export const HubCutByTheHub: Story = {
+  args: { hub: true },
+  play: async ({ canvasElement }) => {
+    const row = within(within(canvasElement).getByRole('row', { name: /Main hub/ }));
+    await expect(row.getByText('Disconnected by the hub')).toBeVisible();
+    await expect(row.getByRole('button', { name: /3 clients not added/ })).toBeVisible();
   },
 };
 

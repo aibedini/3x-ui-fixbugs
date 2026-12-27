@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation, useNavigate } from 'react-router';
 import {
   Alert,
+  Badge,
   Button,
   Col,
   ConfigProvider,
@@ -14,6 +16,7 @@ import {
   Row,
   Space,
   Spin,
+  Tabs,
   Typography,
   message,
 } from 'antd';
@@ -28,6 +31,10 @@ import NodeList from './NodeList';
 import NodeSummary from './NodeSummary';
 import NodeFormModal from './NodeFormModal';
 import SharedRoutingModal from './SharedRoutingModal';
+import ConnectedPanels from './hub/ConnectedPanels';
+import ConnectHubModal from './hub/ConnectHubModal';
+import HubRefusedModal from './hub/HubRefusedModal';
+import { useHubLinks, useHubRefusals } from '@/api/queries/useHub';
 import { setMessageInstance } from '@/utils/messageBus';
 import { HttpUtil } from '@/utils';
 import { detectPanelChannel, supportsExplicitUpdateChannel } from '@/lib/panel-version';
@@ -224,8 +231,42 @@ export default function NodesPage() {
     [formMode, formNode, update, create],
   );
 
+  const deleteHubNode = useCallback(
+    (node: NodeRecord) => {
+      const done = () => messageApi.success(t('pages.nodes.toasts.deleted'));
+      modal.confirm({
+        title: t('pages.nodes.hub.removeHubTitle', { name: node.name }),
+        content: t('pages.nodes.hub.removeHubBody', { count: node.clientCount ?? 0 }),
+        okText: t('delete'),
+        okType: 'danger',
+        cancelText: t('cancel'),
+        onOk: async () => {
+          const msg = await remove(node.id);
+          if (msg?.success) done();
+          else if ((msg?.obj as { hubUnreachable?: boolean } | null)?.hubUnreachable) {
+            modal.confirm({
+              title: t('pages.nodes.hub.unreachableTitle', { name: node.name }),
+              content: t('pages.nodes.hub.unreachableBody'),
+              okText: t('pages.nodes.hub.removeAnyway'),
+              okType: 'danger',
+              cancelText: t('cancel'),
+              onOk: async () => {
+                if ((await remove(node.id, true))?.success) done();
+              },
+            });
+          } else messageApi.error(msg?.msg || t('somethingWentWrong'));
+        },
+      });
+    },
+    [modal, t, remove, messageApi],
+  );
+
   const onDelete = useCallback(
     (node: NodeRecord) => {
+      if (node.hub) {
+        deleteHubNode(node);
+        return;
+      }
       modal.confirm({
         title: t('pages.nodes.deleteConfirmTitle', { name: node.name }),
         content: t('pages.nodes.deleteConfirmContent'),
@@ -235,10 +276,11 @@ export default function NodesPage() {
         onOk: async () => {
           const msg = await remove(node.id);
           if (msg?.success) messageApi.success(t('pages.nodes.toasts.deleted'));
+          else messageApi.error(msg?.msg || t('somethingWentWrong'));
         },
       });
     },
-    [modal, t, remove, messageApi],
+    [modal, t, remove, messageApi, deleteHubNode],
   );
 
   const onProbe = useCallback(
@@ -306,9 +348,20 @@ export default function NodesPage() {
 
   const onToggleEnable = useCallback(
     async (node: NodeRecord, next: boolean) => {
-      await setEnable(node.id, next);
+      if (!node.hub || next) {
+        await setEnable(node.id, next);
+        return;
+      }
+      modal.confirm({
+        title: t('pages.nodes.hub.leaveTitle', { name: node.name }),
+        content: t('pages.nodes.hub.leaveBody', { count: node.clientCount ?? 0 }),
+        okText: t('pages.nodes.hub.disconnect'),
+        okType: 'danger',
+        cancelText: t('cancel'),
+        onOk: () => setEnable(node.id, false),
+      });
     },
-    [setEnable],
+    [setEnable, modal, t],
   );
 
   const channelChoiceRef = useRef<NodeUpdateChannelChoice>('preserve');
@@ -387,6 +440,19 @@ export default function NodesPage() {
     });
   }, [modal, t, nodes, selectedIds, runUpdate, messageApi]);
 
+  const location = useLocation();
+  const navigate = useNavigate();
+  const tab = location.hash === '#panels' ? 'panels' : 'nodes';
+  const { links } = useHubLinks();
+  const refusals = useHubRefusals();
+  const hubRefusedCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const row of refusals) counts.set(row.nodeId, (counts.get(row.nodeId) ?? 0) + 1);
+    return counts;
+  }, [refusals]);
+  const [connectHubOpen, setConnectHubOpen] = useState(false);
+  const [refusedNode, setRefusedNode] = useState<NodeRecord>();
+
   const pageClass = useMemo(() => {
     const classes = ['nodes-page'];
     if (isDark) classes.push('is-dark');
@@ -426,32 +492,57 @@ export default function NodesPage() {
               ) : (
                 <>
                   {refreshError && <Alert type="warning" showIcon title={refreshError} />}
-                  <Row gutter={[isMobile ? 8 : 16, isMobile ? 8 : 12]}>
-                    <Col span={24}>
-                      <NodeSummary nodes={nodes} fleet={fleet} nodesUpdatedAt={nodesUpdatedAt} />
-                    </Col>
-                    <Col span={24}>
-                      <NodeList
-                        nodes={nodes}
-                        nodesUpdatedAt={nodesUpdatedAt}
-                        loading={loading}
-                        latestVersions={latestVersions}
-                        selectedIds={selectedIds}
-                        onSelectionChange={setSelectedIds}
-                        onAdd={onAdd}
-                        onMtls={() => setMtlsOpen(true)}
-                        onRouting={() => setRoutingOpen(true)}
-                        onEdit={onEdit}
-                        onDelete={onDelete}
-                        onProbe={onProbe}
-                        onToggleEnable={onToggleEnable}
-                        onUpdateNode={onUpdateNode}
-                        onUpdateSelected={onUpdateSelected}
-                        onRestart={onRestart}
-                        restartingIds={restartingIds}
-                      />
-                    </Col>
-                  </Row>
+                  <Tabs
+                    activeKey={tab}
+                    onChange={(key) =>
+                      navigate({ hash: key === 'panels' ? 'panels' : '' }, { replace: true })
+                    }
+                    items={[
+                      { key: 'nodes', label: t('menu.nodes') },
+                      {
+                        key: 'panels',
+                        label: (
+                          <span>
+                            {t('pages.nodes.hub.tab')}{' '}
+                            {links.length > 0 && <Badge count={links.length} color="blue" />}
+                          </span>
+                        ),
+                      },
+                    ]}
+                  />
+                  {tab === 'panels' ? (
+                    <ConnectedPanels />
+                  ) : (
+                    <Row gutter={[isMobile ? 8 : 16, isMobile ? 8 : 12]}>
+                      <Col span={24}>
+                        <NodeSummary nodes={nodes} fleet={fleet} nodesUpdatedAt={nodesUpdatedAt} />
+                      </Col>
+                      <Col span={24}>
+                        <NodeList
+                          nodes={nodes}
+                          nodesUpdatedAt={nodesUpdatedAt}
+                          loading={loading}
+                          latestVersions={latestVersions}
+                          selectedIds={selectedIds}
+                          onSelectionChange={setSelectedIds}
+                          onAdd={onAdd}
+                          onMtls={() => setMtlsOpen(true)}
+                          onRouting={() => setRoutingOpen(true)}
+                          onEdit={onEdit}
+                          onDelete={onDelete}
+                          onProbe={onProbe}
+                          onToggleEnable={onToggleEnable}
+                          onUpdateNode={onUpdateNode}
+                          onUpdateSelected={onUpdateSelected}
+                          onRestart={onRestart}
+                          restartingIds={restartingIds}
+                          onConnectHub={() => setConnectHubOpen(true)}
+                          hubRefusedCounts={hubRefusedCounts}
+                          onShowRefused={setRefusedNode}
+                        />
+                      </Col>
+                    </Row>
+                  )}
                 </>
               )}
             </Spin>
@@ -459,6 +550,11 @@ export default function NodesPage() {
         </Layout>
 
         {routingOpen && <SharedRoutingModal nodes={nodes} onClose={() => setRoutingOpen(false)} />}
+
+        <ConnectHubModal open={connectHubOpen} onClose={() => setConnectHubOpen(false)} />
+        {refusedNode && (
+          <HubRefusedModal node={refusedNode} onClose={() => setRefusedNode(undefined)} />
+        )}
 
         <NodeFormModal
           open={formOpen}

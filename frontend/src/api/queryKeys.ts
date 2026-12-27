@@ -11,6 +11,12 @@ export const keys = {
     overview: () => ['nodes', 'overview'] as const,
     routing: () => ['nodes', 'routing'] as const,
   },
+  hub: {
+    root: () => ['hub'] as const,
+    links: () => ['hub', 'links'] as const,
+    refusals: () => ['hub', 'refusals'] as const,
+    conflicts: (id: number) => ['hub', 'conflicts', id] as const,
+  },
   hosts: {
     root: () => ['hosts'] as const,
     list: () => ['hosts', 'list'] as const,
